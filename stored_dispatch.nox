@@ -1,0 +1,19 @@
+from chronos.handler_registry import HandlerRegistry
+from chronos.job import JobContext
+from chronos.store import JobStore, StoredJobDefinition
+from chronos.time import UtcInstant
+
+def _commit_stored_dispatch(backend: JobStore, handlers: HandlerRegistry, replacement: StoredJobDefinition, expected_revision: int, planned: UtcInstant, skipped: bool) -> str:
+    if skipped:
+        backend.put(replacement, expected_revision)
+        return "skipped"
+
+    # Bind before committing. A due occurrence with no handler remains eligible.
+    callback: (JobContext) -> None = handlers.bind(replacement)
+    context: JobContext = JobContext(replacement.job_id, "utc", planned.epoch_ms, 1)
+    backend.put(replacement, expected_revision)
+    try:
+        callback(context)
+    except Exception:
+        return "handler-failed"
+    return "succeeded"

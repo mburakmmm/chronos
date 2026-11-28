@@ -17,6 +17,7 @@ The project uses Semantic Versioning, including explicit documentation of breaki
 - Internal SQLite dispatch proof that consumes zoned cron cursors before callback invocation and records terminal coverage exhaustion across reopen.
 - Experimental zoned cron support in `PersistentScheduler` with optional application-generated IANA 2026f providers. Exhausted records can resume through an explicit revision-checked migration to a wider coverage window.
 - Bound IANA archive reads and extract the verified byte snapshot. Reject malformed stored zone names and validate stored cron cursors at their exact UTC instant.
+- Apply persistent misfire skips even when the handler is unregistered. Eligible occurrences still bind a handler before committing consumption.
 
 ## 0.5.0 — 2026-11-24
 

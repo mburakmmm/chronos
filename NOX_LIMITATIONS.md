@@ -4,6 +4,10 @@ This file tracks compiler/runtime behavior encountered while implementing Chrono
 
 Original observations used Nox 2.1.0 on macOS arm64. Historical audits used 2.1.111, 2.1.186 and 2.2.70. Chronos CI remains pinned to Nox 2.2.70.
 
+## Nox 2.2.108 follow-up — 2026-11-28
+
+The checksum-verified macOS arm64 archive for [Nox 2.2.108](https://github.com/mburakmmm/nox-lang/releases/tag/v2.2.108) reproduced the 2.2.107 results below on LLVM and QBE. The standalone alias fixture prints `7` with the package's own name and reports `DuplicateDefinition: protocol already defined: Clock` with `schedulelib` on both backends. NXL-007 remains open. The cooperative checkpoint, SQLite NUL and persistent scheduler probes passed on both backends. This was a targeted audit.
+
 ## Nox 2.2.107 audit — 2026-11-28
 
 The installed compiler reported `noxc 2.2.107`, matching the [latest official release at audit time](https://github.com/mburakmmm/nox-lang/releases/tag/v2.2.107). The results below are from macOS arm64 with LLVM and QBE.
@@ -195,7 +199,7 @@ Fix/capability verification:
 
 ## NXL-007 — a package cannot use one internal import form in both its own project and a consumer
 
-Status: project self-import and canonical alias work. Renamed dependency aliases still fail with duplicate module definitions on Nox 2.2.107 LLVM/QBE.
+Status: project self-import and canonical alias work. Renamed dependency aliases still fail with duplicate module definitions on Nox 2.2.107 and 2.2.108 LLVM/QBE.
 
 Observed: 2026-11-13 with Nox 2.1.111 on macOS arm64
 

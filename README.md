@@ -141,7 +141,7 @@ Every push and pull request runs the same release-quality matrix on GitHub-hoste
 | macOS | arm64 | LLVM and QBE |
 | Windows | x64 | LLVM and QBE |
 
-The matrix runs 21 deterministic tests, 16 core examples, 15 runtime/capability proofs, 21 freestanding module checks and three benchmark source type-checks with checksum-pinned Nox 2.2.70 archives. See [compatibility](docs/compatibility.md) for evidence and [capabilities](docs/capabilities.md) for the Nox API proofs.
+The matrix runs 21 deterministic tests, 16 core examples, 15 runtime/capability proofs, 22 freestanding module checks and three benchmark source type-checks with checksum-pinned Nox 2.2.70 archives. See [compatibility](docs/compatibility.md) for evidence and [capabilities](docs/capabilities.md) for the Nox API proofs.
 
 A separate Linux x64 CI job verifies Chronos as a Git dependency and runs the optional Nyx `v0.29.0` and Aether `v0.12.0` integrations on LLVM and QBE. See [framework integrations](docs/integrations.md).
 

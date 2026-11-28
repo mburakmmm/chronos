@@ -434,6 +434,7 @@ Faz 5 geliştirme kapsamı tamamlandı. Sürüm etiketi ve yayın kullanıcı on
 - [x] Uygulamanın seçtiği IANA bölgelerini doğrulanmış 2026f arşivinden üret ve isteğe bağlı sağlayıcı ile `PersistentScheduler` üzerinden çalıştır.
 - [x] Berlin fold’u sırasında commit öncesi ve sonrası süreç kesintisini, kapsama bitişini ve aynı tzdata sürümünün genişletilmiş tablosuyla açık yeniden başlatmayı LLVM/QBE’de doğrula.
 - [x] Faz 6 mühendislik incelemesinde arşiv byte sınırını, doğrulanan snapshot’ın kullanılmasını ve hatalı kalıcı kayıtların sınıflandırılmasını regresyon testleriyle doğrula. [SEC-003–005](docs/security.md#phase-6-iana-and-persistence-review)
+- [x] Kalıcı one-shot, UTC cron ve zoned cron için handler bağlı değilken pending/skip davranışını, çalışmaya uygun occurrence için revision’ın korunmasını doğrula.
 - [ ] Faz 6 çıkışı için bağımsız mimari ve güvenlik incelemesini kaydet.
 
 ## PostgreSQL ve dağıtık koordinasyon

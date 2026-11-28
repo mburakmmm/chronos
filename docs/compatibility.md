@@ -13,7 +13,7 @@ Last verified locally: 2026-11-28
 | LLVM backend | Apple clang 21.0.0, arm64 target | full test/example matrix passed |
 | QBE backend | Nox-installed QBE toolchain | full test/example matrix passed |
 | Default profile | hosted | core, scheduler, examples, and `SystemClock` verified |
-| Freestanding profile | no clock capability | 21 clock-independent modules type-checked on LLVM and QBE |
+| Freestanding profile | no clock capability | 22 clock-independent modules type-checked on LLVM and QBE |
 
 The Phase 5 source release used Nox 2.1.111. Its [cross-platform run](https://github.com/mburakmmm/chronos/actions/runs/45267286106) records results for commit `24f970d`.
 
@@ -29,7 +29,7 @@ The Phase 5 source release used Nox 2.1.111. Its [cross-platform run](https://gi
 | Class-valued command channel and bounded worker stop | output `7` | output `7` |
 | Cooperative cancellation proof | output ends with `49995000` | output ends with `49995000` |
 | Cross-module Internal-name import proof | output `7`, `9` | output `7`, `9` |
-| Clock-independent freestanding modules | 21 checked | 21 checked |
+| Clock-independent freestanding modules | 22 checked | 22 checked |
 
 The QBE backend is single-threaded and cooperative, while LLVM uses the documented multi-core scheduler. The task-local sleep and bounded `Channel.wait(ms)` probes exercise cooperative suspension on both backends.
 
@@ -56,6 +56,7 @@ The following modules type-check with `--profile freestanding` on LLVM and QBE:
 - `scheduler.nox`
 - `store.nox`
 - `stored_cron.nox`
+- `stored_dispatch.nox`
 - `stored_once.nox`
 - `stored_zoned_cron.nox`
 - `time.nox`

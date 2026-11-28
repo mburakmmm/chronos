@@ -283,6 +283,8 @@ This path requires retry policy `none` and a store that commits the revision com
 
 `PersistentPollResult.committed_revision` is positive for `succeeded`, `handler-failed` and `skipped`, and zero otherwise. Applications may pass these terminal results to SQLite for explicit recording.
 
+Pending or skipped occurrences require no handler. For a due execution, `unknown-handler` leaves the occurrence unconsumed. This applies to UTC one-shots, UTC cron and zoned cron.
+
 ## `chronos.registry` — Internal
 
 `JobRegistry` and `RegisteredJob` are scheduler implementation details. Applications use `Scheduler` registration and inspection methods. The current registry is bounded to 10,000 jobs and preserves the following product behavior:

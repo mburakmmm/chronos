@@ -7,11 +7,13 @@ from chronos.handler_registry import HandlerRegistry
 from chronos.job import JobContext
 from chronos.job_codec import encode_once_utc, encode_policies
 from chronos.persistent_scheduler import PersistentPollResult, PersistentScheduler
-from chronos.policy import default_job_policies
+from chronos.policy import JobPolicies, default_job_policies, forbid_overlap, no_retry, skip_misfires
 from chronos.sqlite_store import SQLiteJobStore, open_sqlite_store
 from chronos.store import JobStore, make_stored_job_definition
 from chronos.stored_cron import STORED_CRON_KIND, encode_stored_cron
-from chronos.time import UtcInstant
+from chronos.stored_zoned_cron import ZONED_CRON_KIND, encode_zoned_cron
+from chronos.time import Duration, UtcInstant
+from examples.persistence.iana_rules import IanaZoneProvider
 
 def add_definition(backend: JobStore, job_id: str, key: str, kind: str, value: str) -> None:
     backend.put(make_stored_job_definition(job_id, job_id, key, "public", kind, value, encode_policies(default_job_policies()), True, UtcInstant(0), UtcInstant(0), 1), 0)
@@ -66,6 +68,36 @@ def stop_after_call(engine: PersistentScheduler) -> (JobContext, str) -> None:
         nox.test.assert_eq_str(engine.state(), "stopping", "active callback drains synchronously")
 
     return stop_handler
+
+def verify_unbound_misfires(backend: JobStore, handlers: HandlerRegistry) -> None:
+    rules: IanaZoneProvider = IanaZoneProvider()
+    planned: UtcInstant = UtcInstant(1729989000000)
+    clock: FakeClock = FakeClock(planned.epoch_ms - 1, 0)
+    config: str = encode_policies(JobPolicies(skip_misfires(Duration(0)), forbid_overlap(), no_retry()))
+    backend.put(make_stored_job_definition("skip-once", "Once", "absent", "", "once-utc", encode_once_utc(planned), config, True, planned, planned, 1), 0)
+    backend.put(make_stored_job_definition("skip-cron", "Cron", "absent", "", STORED_CRON_KIND, encode_stored_cron("* * * * *", planned), config, True, planned, planned, 1), 0)
+    backend.put(make_stored_job_definition("skip-zoned", "Zoned cron", "absent", "", ZONED_CRON_KIND, encode_zoned_cron(rules, "2026f", "Europe/Berlin", "30 2 * * *", "both", "skip", planned), config, True, planned, planned, 1), 0)
+    engine: PersistentScheduler = PersistentScheduler(backend, handlers, clock, 3, rules)
+    for id in ["skip-once", "skip-cron", "skip-zoned"]:
+        engine.watch(id)
+    engine.start()
+    for result in engine.tick():
+        nox.test.assert_eq_str(result.status, "pending", "pending polls do not require a callback")
+        nox.test.assert_eq_int(result.committed_revision, 0, "pending poll does not commit")
+    clock.set_utc_ms(planned.epoch_ms)
+    for result in engine.tick():
+        nox.test.assert_eq_str(result.status, "unknown-handler", "due execution must resolve its handler")
+        nox.test.assert_eq_int(result.committed_revision, 0, "unknown handler does not consume an eligible run")
+    clock.set_utc_ms(planned.epoch_ms + 1)
+    for result in engine.tick():
+        nox.test.assert_eq_str(result.status, "skipped", "a dropped occurrence needs no callback")
+        nox.test.assert_eq_int(result.committed_revision, 2, "dropping an occurrence commits one revision")
+    clock.set_utc_ms(planned.epoch_ms)
+    after_skip: list[PersistentPollResult] = engine.tick()
+    nox.test.assert_eq_str(after_skip[0].status, "disabled", "skipped one-shot stays consumed")
+    nox.test.assert_eq_str(after_skip[1].status, "pending", "UTC cron retains its advanced cursor")
+    nox.test.assert_eq_str(after_skip[2].status, "pending", "zoned cron retains its advanced cursor")
+    engine.stop()
 
 path: str = nox.os.getenv("CHRONOS_SQLITE_TEST_DB")
 backend: SQLiteJobStore = open_sqlite_store(path)
@@ -132,6 +164,7 @@ nox.test.assert_eq_str(next_engine.tick()[1].status, "pending", "same occurrence
 latest_cron: str | None = next_engine.latest_outcome("w-cron")
 nox.test.assert_true(latest_cron is not None and latest_cron == "succeeded", "pending polls preserve latest outcome")
 next_engine.stop()
+verify_unbound_misfires(reopened, handlers)
 reopened.close()
 nox.fs.remove_file(path)
 print("persistent-scheduler-ok")

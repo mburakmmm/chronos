@@ -29,6 +29,7 @@ FREESTANDING_MODULES = (
     "scheduler.nox",
     "store.nox",
     "stored_cron.nox",
+    "stored_dispatch.nox",
     "stored_once.nox",
     "stored_zoned_cron.nox",
     "time.nox",

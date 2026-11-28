@@ -14,6 +14,8 @@ The review traced generator input, provider lookup, stored cursor validation, SQ
 
 SQLite writes use bound parameters and a revision compare-and-swap. The single-owner scheduler commits cursor consumption before invoking the trusted handler. The restart tests cover exit before commit, after commit and after a handler effect. A committed occurrence can remain unstarted if the process exits between commit and invocation. The old and replacement providers must be trusted when an operator migrates or resumes a record.
 
+The delivery regression also covers a missing handler. Pending and skipped polls do not resolve one. An eligible execution still requires a registered handler before the compare-and-swap and remains unconsumed if binding fails.
+
 Run `python -B scripts/test_timezone_generator.py` and `python3 scripts/verify_persistence.py` with Nox 2.2.70. For coverage bounds and the recovery procedure, see [IANA zoned cron](timezone-design.md).
 
 ## Phase 4 review result

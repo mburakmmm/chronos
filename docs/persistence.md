@@ -134,6 +134,8 @@ Construct `PersistentScheduler` with an open store, a trusted handler registry, 
 
 Poll results contain only the job ID and a fixed status. Per-job faults leave the remaining watches eligible for the same poll. The scheduler stores at most one safe outcome per watch in memory. No-op statuses such as pending leave that outcome intact. Unwatch releases the outcome. Reopening the store retains consumed one-shots and cron cursors. A fresh scheduler has an empty outcome cache.
 
+Pending polls and occurrences dropped by the misfire policy need no handler registration. A skipped occurrence still commits consumption. When an occurrence is eligible to run, the scheduler binds its trusted handler before committing. A missing handler returns `unknown-handler` and leaves the job revision and cursor unchanged.
+
 Call `stop()` before closing the store. If a callback requests stop, it can finish and the tick stops before checking another job. Recursive ticks and watch changes during a tick are rejected. The application controls the poll cadence. Callbacks and store access are synchronous.
 
 Run the example with `noxc run examples/persistence/poll_stored.nox`.

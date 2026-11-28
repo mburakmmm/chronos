@@ -2,10 +2,10 @@ import nox.strings
 from chronos.cron import MAX_EXPRESSION_BYTES, CronSchedule, parse
 from chronos.errors import CronParseError, InvalidStoredJobError, StoreError
 from chronos.handler_registry import HandlerRegistry
-from chronos.job import JobContext
 from chronos.job_codec import _decode_policies, _read_nonnegative
 from chronos.policy import JobPolicies, MISFIRE_CATCH_UP, MISFIRE_SKIP, RETRY_NONE
 from chronos.store import JobStore, StoredJobDefinition, copy_stored_job_definition
+from chronos.stored_dispatch import _commit_stored_dispatch
 from chronos.time import Duration, MAX_MS, UtcInstant
 
 STORED_CRON_KIND: str = "cron-cursor-utc"
@@ -48,8 +48,6 @@ def _dispatch_loaded_cron(backend: JobStore, handlers: HandlerRegistry, loaded: 
 
     lateness: Duration = Duration(observed.epoch_ms - planned.epoch_ms)
     skipped: bool = lateness.value_ms > 0 and config.misfire.action_for_lateness(lateness) == MISFIRE_SKIP
-    callback: (JobContext) -> None = handlers.bind(saved)
-    context: JobContext = JobContext(saved.job_id, "utc", planned.epoch_ms, 1)
     if saved.revision == MAX_MS:
         raise StoreError("stored cron revision cannot advance")
     expected: int = saved.revision
@@ -59,14 +57,7 @@ def _dispatch_loaded_cron(backend: JobStore, handlers: HandlerRegistry, loaded: 
     if observed.epoch_ms > saved.updated_at_utc_ms:
         saved.updated_at_utc_ms = observed.epoch_ms
 
-    backend.put(saved, expected)
-    if skipped:
-        return "skipped"
-    try:
-        callback(context)
-    except Exception:
-        return "handler-failed"
-    return "succeeded"
+    return _commit_stored_dispatch(backend, handlers, saved, expected, planned, skipped)
 
 def _encode_cursor(planned: UtcInstant, expression: str) -> str:
     return str(planned.epoch_ms) + "|" + expression
