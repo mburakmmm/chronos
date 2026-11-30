@@ -6,7 +6,7 @@ Chronos follows Semantic Versioning. The `v0.5.0` tag is a source release. The `
 
 ## Entering `0.6.0-dev`
 
-Use the Nox 2.2.70 verification baseline and update application imports to `chronos.*`, including when building from a Chronos checkout. Consumers can fetch a pinned development commit using the canonical `chronos` dependency alias. See [integration manifests](integrations.md) and [the remaining alias limitation](../NOX_LIMITATIONS.md#nxl-007--a-package-cannot-use-one-internal-import-form-in-both-its-own-project-and-a-consumer).
+Use Nox 2.2.126. Source checkouts import through `chronos.*`. Git consumers can keep `chronos` or use the alias selected in their manifest. All three common job factories now accept an optional trailing `JobPolicies` argument. Existing calls and `_with_policies` variants still work. Code inspecting job completion should check `last_completion_utc_ms is not None` in place of `has_last_completion`. [Integration manifests](integrations.md)
 
 Existing SQLite schemas and four-argument `PersistentScheduler` calls continue to work. To use zoned cron, compile a generated provider and pass it as the fifth argument. Keep the provider that matches stored records until migration finishes. [Generation, exhaustion and migration](timezone-design.md)
 
@@ -132,4 +132,4 @@ python3 scripts/verify_persistence.py
 
 The verification covers SQLite primitives and definition storage. Scheduler restart behavior requires separate verification. See [optional persistence](persistence.md).
 
-Because package consumption remains blocked, a successful source-checkout matrix does not prove that `noxc add chronos` works. Do not publish that installation claim until [`NXL-007`](../NOX_LIMITATIONS.md#nxl-007--a-package-cannot-use-one-internal-import-form-in-both-its-own-project-and-a-consumer) is resolved and the dedicated consumer gate passes.
+Run `python3 scripts/verify_integrations.py` to verify Git dependency consumption with the canonical and custom aliases. Published source tags have their own compiler and installation requirements.

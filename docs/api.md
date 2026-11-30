@@ -2,7 +2,7 @@
 
 Status: curated experimental surface (`0.6.0-dev`).
 
-This document is the authoritative Chronos API allowlist. Nox 2.2.70 supports opt-in `__all__` enforcement, used by `handler_registry`. Other internal imports may still be reachable. Applications pinned to an earlier development commit should follow the [migration guide](migration-guide.md).
+This document is the authoritative Chronos API allowlist. Nox 2.2.126 supports opt-in `__all__` enforcement, used by `handler_registry` and `persistent_scheduler`. Other internal imports may still be reachable. Applications pinned to an earlier development commit should follow the [migration guide](migration-guide.md).
 
 ## Stability labels
 
@@ -195,20 +195,20 @@ Adapts an already parsed `CronSchedule` to the optional-return `UtcTrigger` prot
 
 ### Job construction
 
-- `make_utc_job(job_id, name, trigger, handler, enabled, created_at, metadata) -> Job`
-- `make_monotonic_job(job_id, name, trigger, handler, enabled, created_at, metadata) -> Job`
-- `make_fixed_delay_job(job_id, name, schedule, registered_at, handler, enabled, created_at, metadata) -> Job`
+- `make_utc_job(job_id, name, trigger, handler, enabled, created_at, metadata, policy_config=None) -> Job`
+- `make_monotonic_job(job_id, name, trigger, handler, enabled, created_at, metadata, policy_config=None) -> Job`
+- `make_fixed_delay_job(job_id, name, schedule, registered_at, handler, enabled, created_at, metadata, policy_config=None) -> Job`
 - `make_utc_job_with_policies(..., policy_config) -> Job`
 - `make_monotonic_job_with_policies(..., policy_config) -> Job`
 - `make_fixed_delay_job_with_policies(..., policy_config) -> Job`
 
-The factories create the supported UTC or monotonic job subtype. Original factories install default policies; `_with_policies` variants require `JobPolicies`. `Job.policy_config()` returns a defensive copy. `Job` is the shared consumer inspection view; direct construction of `Job` or its concrete subtypes is Internal.
+The factories create the supported UTC or monotonic job subtype. Omitting `policy_config` or passing `None` uses the defaults. The `_with_policies` variants still accept a required `JobPolicies` argument. `Job.policy_config()` returns a defensive copy. `Job` is the shared inspection view. Direct construction of `Job` or its concrete subtypes is Internal.
 
 `job_id` is 1–128 ASCII bytes using letters, digits, `.`, `-`, `_`, or `:`. Names are 1–256 UTF-8 bytes. Each job owns a defensive copy of at most 16 `JobMetadata` entries; keys are bounded identifiers and values are at most 256 bytes.
 
 Handlers have the verified type `(JobContext) -> None`. A context carries `job_id`, an explicit `time_domain` (`utc` or `monotonic`), `scheduled_time_ms`, and a positive attempt number. The domain must be checked before interpreting the millisecond value.
 
-Chronos retains only the latest fixed status, bounded safe error category, completion timestamp, and total execution count. Arbitrary results, exception messages, and history are not retained. Direct `run`, `set_enabled`, `record_success`, and `record_failure` calls are Internal scheduler/executor operations.
+Chronos retains only the latest fixed status, bounded safe error category, completion timestamp, and total execution count. `Job.last_completion_utc_ms` is an integer after a completion and `None` before the first completion. Arbitrary results, exception messages, and history are not retained. Direct `run`, `set_enabled`, `record_success`, and `record_failure` calls are Internal scheduler/executor operations.
 
 ### Trigger access — Internal
 
@@ -400,7 +400,7 @@ from chronos.time import MAX_MS, MIN_MS, Duration, MonotonicInstant, UtcInstant
 from chronos.trigger import DelayTrigger, FixedDelay, FixedRateTrigger, MonotonicTrigger, OnceTrigger, UtcTrigger
 ```
 
-These imports work at the project root and in a fetched Git dependency under the canonical `chronos` alias on Nox 2.2.70.
+These imports work at the project root and in a fetched Git dependency under the `chronos` alias on Nox 2.2.126. If the manifest uses a different alias, use that alias in your imports.
 
 ## Contract verification
 

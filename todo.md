@@ -435,6 +435,7 @@ Faz 5 geliştirme kapsamı tamamlandı. Sürüm etiketi ve yayın kullanıcı on
 - [x] Berlin fold’u sırasında commit öncesi ve sonrası süreç kesintisini, kapsama bitişini ve aynı tzdata sürümünün genişletilmiş tablosuyla açık yeniden başlatmayı LLVM/QBE’de doğrula.
 - [x] Faz 6 mühendislik incelemesinde arşiv byte sınırını, doğrulanan snapshot’ın kullanılmasını ve hatalı kalıcı kayıtların sınıflandırılmasını regresyon testleriyle doğrula. [SEC-003–005](docs/security.md#phase-6-iana-and-persistence-review)
 - [x] Kalıcı one-shot, UTC cron ve zoned cron için handler bağlı değilken pending/skip davranışını, çalışmaya uygun occurrence için revision’ın korunmasını doğrula.
+- [x] Nox 2.2.126 pinine geç; yeniden adlandırılmış paket tüketimini, isteğe bağlı job politikası ve tamamlanma alanlarını, modül görünürlüğünü ve checkpoint’i iki backend’de doğrula.
 - [ ] Faz 6 çıkışı için bağımsız mimari ve güvenlik incelemesini kaydet.
 
 ## PostgreSQL ve dağıtık koordinasyon

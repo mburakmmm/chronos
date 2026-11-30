@@ -8,8 +8,8 @@ Chronos exposes an application-owned manual scheduler. The framework examples at
 
 | Integration | Pinned release | Resolved commit | Nox | Evidence |
 |---|---|---|---|---|
-| Nyx | `v0.29.0` | `8acc737cadf58e5f7529e91e3838c095bce3c8ad` | `2.2.70` | LLVM/QBE code generation and execution |
-| Aether | `v0.12.0` | `eef4664b5c7a2f9ec4c3bea19004f6bbebbdc001` | `2.2.70` | LLVM/QBE code generation and execution |
+| Nyx | `v0.29.0` | `8acc737cadf58e5f7529e91e3838c095bce3c8ad` | `2.2.126` | LLVM/QBE code generation and execution |
+| Aether | `v0.12.0` | `eef4664b5c7a2f9ec4c3bea19004f6bbebbdc001` | `2.2.126` | LLVM/QBE code generation and execution |
 
 The manifests and exact locks live under `integrations/nyx/` and `integrations/aether/`. The root `nox.json` keeps an empty `requires` list, so neither framework becomes a Chronos core dependency.
 
@@ -49,8 +49,8 @@ Run:
 NOX_HOME=/tmp/chronos-integration-home python3 scripts/verify_integrations.py
 ```
 
-The first run requires network access to fetch the locked framework commits. The verifier requires Nox 2.2.70, verifies the resolved revisions and runs both examples on LLVM and QBE.
+The first run requires network access to fetch the locked framework commits. The verifier requires Nox 2.2.126, verifies the resolved revisions and runs both examples on LLVM and QBE.
 
-The verifier commits unchanged working-tree Chronos modules to a temporary Git repository. Each consumer uses `noxc fetch` to load the resulting commit under the `chronos` alias. It exercises an independent cron and scheduler consumer and both framework consumers. A renamed dependency alias produces a duplicate `Clock` protocol on Nox 2.2.107 and 2.2.108 LLVM and QBE. Run `python3 scripts/reproduce_package_alias.py` with the installed compiler for the standalone reproduction. [NXL-007](../NOX_LIMITATIONS.md#nxl-007--a-package-cannot-use-one-internal-import-form-in-both-its-own-project-and-a-consumer)
+The verifier commits working-tree Chronos modules to a temporary Git repository. It uses `noxc fetch` to run standalone cron and scheduler examples under both `chronos` and `schedulelib`, then builds the locked framework consumers under `chronos`. Nox 2.2.114 fixed the module identity regression. Run `python3 scripts/reproduce_package_alias.py` for the minimal fixture. [NXL-007](../NOX_LIMITATIONS.md#nxl-007--a-package-cannot-use-one-internal-import-form-in-both-its-own-project-and-a-consumer)
 
 The examples are compiled and executed without starting a server or opening a socket. They validate the complete adapter functions through Nox code generation, not live HTTP timing or multi-worker behavior.

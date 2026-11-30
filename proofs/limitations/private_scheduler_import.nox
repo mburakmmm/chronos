@@ -1,0 +1,3 @@
+from chronos.persistent_scheduler import WatchedJob
+
+print(WatchedJob("hidden").job_id)

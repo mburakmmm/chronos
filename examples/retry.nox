@@ -1,5 +1,5 @@
 from chronos.clock import FakeClock
-from chronos.job import Job, JobContext, make_utc_job_with_policies
+from chronos.job import Job, JobContext, make_utc_job
 from chronos.policy import JobPolicies, fire_once_misfires, fixed_retry, forbid_overlap
 from chronos.scheduler import Scheduler, TickResult
 from chronos.time import Duration, MAX_MS, MonotonicInstant, UtcInstant
@@ -28,7 +28,7 @@ source_clock: FakeClock = FakeClock(1000, 500)
 engine: Scheduler = Scheduler(source_clock, 8)
 state: State = State()
 config: JobPolicies = JobPolicies(fire_once_misfires(Duration(MAX_MS)), forbid_overlap(), fixed_retry(Duration(25), 2))
-target: Job = make_utc_job_with_policies("retry-once", "Retry once", OnceTrigger(UtcInstant(1000)), flaky_handler(state), True, UtcInstant(1000), [], config)
+target: Job = make_utc_job("retry-once", "Retry once", OnceTrigger(UtcInstant(1000)), flaky_handler(state), True, UtcInstant(1000), [], config)
 engine.add(target)
 engine.start()
 

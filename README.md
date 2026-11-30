@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mburakmmm/chronos/actions/workflows/ci.yml"><img src="https://github.com/mburakmmm/chronos/actions/workflows/ci.yml/badge.svg" alt="Cross-platform CI"></a>
-  <a href="https://github.com/mburakmmm/nox-lang/releases/tag/v2.2.70"><img src="https://img.shields.io/badge/Nox-2.2.70-0e7490" alt="Nox 2.2.70"></a>
+  <a href="https://github.com/mburakmmm/nox-lang/releases/tag/v2.2.126"><img src="https://img.shields.io/badge/Nox-2.2.126-0e7490" alt="Nox 2.2.126"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-f59e0b" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/status-experimental-64748b" alt="Experimental status">
 </p>
@@ -36,9 +36,9 @@ Chronos is a Nox-native library for deterministic UTC scheduling, monotonic time
 | Retry policies | Implemented | None, fixed delay, and capped exponential backoff |
 | Lifecycle events | Implemented | Synchronous bounded listeners with safe error categories |
 | Public API contract | Experimental | Curated allowlist; no Stable names before the first tagged release |
-| Compiler-enforced API visibility | Unavailable | Nox imports all top-level names; see NXL-008 |
+| Compiler-enforced API visibility | Opt-in | `handler_registry` and `persistent_scheduler` enforce their `__all__` export lists |
 | Nyx/Aether integration examples | Verified separately | Request-driven manual polling; no core dependency or background claim |
-| Nox package dependency consumption | Experimental | Git dependency under the canonical `chronos` alias on Nox 2.2.70 |
+| Nox package dependency consumption | Experimental | Git dependency with canonical or custom aliases on Nox 2.2.126 |
 | Background scheduler | Deferred | Runtime primitives are proven; full worker ownership is not |
 | IANA zoned cron | Experimental | Optional version-pinned, application-generated rules for the single-owner persistent scheduler |
 | SQLite definition store | Experimental | Single-owner, revision-checked adapter |
@@ -49,7 +49,7 @@ Chronos is a Nox-native library for deterministic UTC scheduling, monotonic time
 
 ## Quick start
 
-Install the archive for your platform from [Nox 2.2.70 releases](https://github.com/mburakmmm/nox-lang/releases/tag/v2.2.70), add its `bin` directory to `PATH` and verify the compiler version:
+Install the archive for your platform from [Nox 2.2.126 releases](https://github.com/mburakmmm/nox-lang/releases/tag/v2.2.126), add its `bin` directory to `PATH` and verify the compiler version:
 
 ```sh
 noxc version
@@ -70,7 +70,7 @@ To consume the development branch from another Nox project, add this entry to `r
 { "alias": "chronos", "repo": "github.com/mburakmmm/chronos", "ref": "main" }
 ```
 
-Use the canonical alias `chronos`. The published `v0.5.0` tag predates package-qualified imports. See the [migration guide](docs/migration-guide.md).
+Use the dependency alias from your manifest in your imports. The published `v0.5.0` tag predates package-qualified imports. See the [migration guide](docs/migration-guide.md).
 
 ## UTC cron example
 
@@ -141,7 +141,7 @@ Every push and pull request runs the same release-quality matrix on GitHub-hoste
 | macOS | arm64 | LLVM and QBE |
 | Windows | x64 | LLVM and QBE |
 
-The matrix runs 21 deterministic tests, 16 core examples, 15 runtime/capability proofs, 22 freestanding module checks and three benchmark source type-checks with checksum-pinned Nox 2.2.70 archives. See [compatibility](docs/compatibility.md) for evidence and [capabilities](docs/capabilities.md) for the Nox API proofs.
+The matrix runs 21 deterministic tests, 16 core examples, 16 runtime/capability proofs, 22 freestanding module checks and three benchmark source type-checks with checksum-pinned Nox 2.2.126 archives. See [compatibility](docs/compatibility.md) for evidence and [capabilities](docs/capabilities.md) for the Nox API proofs.
 
 A separate Linux x64 CI job verifies Chronos as a Git dependency and runs the optional Nyx `v0.29.0` and Aether `v0.12.0` integrations on LLVM and QBE. See [framework integrations](docs/integrations.md).
 

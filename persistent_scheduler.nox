@@ -9,6 +9,8 @@ from chronos.time import UtcInstant
 from chronos.timezone import TimezoneError
 from chronos.timezone_civil import ZoneProvider
 
+__all__: list[str] = ["PersistentPollResult", "PersistentScheduler"]
+
 class PersistentPollResult:
     job_id: str
     status: str

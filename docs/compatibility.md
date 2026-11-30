@@ -2,13 +2,13 @@
 
 Status: Phase 6 development compatibility baseline.
 
-Last verified locally: 2026-11-28
+Last verified locally: 2026-11-30
 
 ## Verified development target
 
 | Component | Verified value | Evidence status |
 |---|---|---|
-| Nox compiler | `noxc 2.2.70` | verified locally and pinned in cross-platform CI |
+| Nox compiler | `noxc 2.2.126` | verified locally and pinned in cross-platform CI |
 | Host | macOS 27.2 (`Darwin 27.2.0`) arm64 | verified locally |
 | LLVM backend | Apple clang 21.0.0, arm64 target | full test/example matrix passed |
 | QBE backend | Nox-installed QBE toolchain | full test/example matrix passed |
@@ -72,10 +72,10 @@ Framework packages run in an isolated job with the same Nox pin as core.
 
 | Integration | Framework pin | Compiler | Local macOS arm64 | CI Linux x64 |
 |---|---|---|---|---|
-| Nyx request polling | `v0.29.0` / `8acc737cadf58e5f7529e91e3838c095bce3c8ad` | Nox 2.2.70 | LLVM/QBE passed | isolated CI job configured |
-| Aether request polling | `v0.12.0` / `eef4664b5c7a2f9ec4c3bea19004f6bbebbdc001` | Nox 2.2.70 | LLVM/QBE passed | isolated CI job configured |
+| Nyx request polling | `v0.29.0` / `8acc737cadf58e5f7529e91e3838c095bce3c8ad` | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
+| Aether request polling | `v0.12.0` / `eef4664b5c7a2f9ec4c3bea19004f6bbebbdc001` | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
 
-The job fetches and locks Chronos alongside the framework packages. Standalone cron and scheduler consumers use the same canonical `chronos` alias. See [integration verification](integrations.md).
+The job fetches and locks Chronos alongside the framework packages. Standalone cron and scheduler consumers exercise both `chronos` and the custom alias `schedulelib`. See [integration verification](integrations.md).
 
 ## Optional SQLite adapter matrix
 
@@ -83,13 +83,13 @@ The data-only `store.nox` module is part of the pure cross-platform matrix and d
 
 | Verification | Compiler | macOS arm64 | CI Linux x64 |
 |---|---|---|---|
-| File reopen, explicit commit/rollback, constraint recovery, prepared values | Nox 2.2.70 | LLVM/QBE passed | isolated CI job configured |
-| `SQLiteJobStore` schema/create/load/update/delete/corruption/version integration | Nox 2.2.70 | LLVM/QBE passed | isolated CI job configured |
-| Single-owner UTC one-shot process termination and reopen | Nox 2.2.70 | LLVM/QBE passed | isolated CI job configured |
-| Single-owner UTC cron cursor process termination and reopen | Nox 2.2.70 | LLVM/QBE passed | isolated CI job configured |
-| Persistent scheduler lifecycle, bounded outcomes and SQLite reopen | Nox 2.2.70 | LLVM/QBE passed | isolated CI job configured |
-| SQLite v1-to-v2 outcome migration, rollback and retention | Nox 2.2.70 | LLVM/QBE passed | isolated CI job configured |
-| Pinned zoned cron, process restart across a fold, and explicit coverage extension | Nox 2.2.70 | LLVM/QBE passed | isolated CI job configured |
+| File reopen, explicit commit/rollback, constraint recovery, prepared values | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
+| `SQLiteJobStore` schema/create/load/update/delete/corruption/version integration | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
+| Single-owner UTC one-shot process termination and reopen | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
+| Single-owner UTC cron cursor process termination and reopen | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
+| Persistent scheduler lifecycle, bounded outcomes and SQLite reopen | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
+| SQLite v1-to-v2 outcome migration, rollback and retention | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
+| Pinned zoned cron, process restart across a fold, and explicit coverage extension | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
 
 SQLite runtime evidence covers macOS arm64 and the isolated Linux x64 CI job. The suite covers rollback and retry of the v1-to-v2 migration. Power-loss recovery, concurrent schedulers and SQLite support on other targets require separate verification.
 
@@ -97,10 +97,10 @@ SQLite runtime evidence covers macOS arm64 and the isolated Linux x64 CI job. Th
 
 | Platform | Status |
 |---|---|
-| Linux x64 | 2.2.70 CI configured; 2.1.111 historical CI passed |
-| Linux arm64 | 2.2.70 CI configured; 2.1.111 historical CI passed |
-| macOS arm64 | 2.2.70 verified locally; 2.1.111 historical CI passed |
-| Windows x64 | 2.2.70 CI configured; 2.1.111 historical CI passed |
+| Linux x64 | 2.2.126 CI configured; 2.1.111 historical CI passed |
+| Linux arm64 | 2.2.126 CI configured; 2.1.111 historical CI passed |
+| macOS arm64 | 2.2.126 verified locally; 2.1.111 historical CI passed |
+| Windows x64 | 2.2.126 CI configured; 2.1.111 historical CI passed |
 | Other architectures | unverified; no support claim yet |
 | Freestanding targets | pure/manual modules type-check; no hosted clock or runtime execution claim |
 

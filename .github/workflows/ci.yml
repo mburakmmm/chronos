@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NOX_VERSION: 2.2.70
+  NOX_VERSION: 2.2.126
   NOX_POOL_WORKERS: 2
 
 jobs:
@@ -29,19 +29,19 @@ jobs:
           - name: Linux x64
             runner: ubuntu-24.04
             platform: linux-x64
-            sha256: 1920366b080bffaaf8dabef6ed4a37cd1ad4230c5b96a3b0241cba6850427b76
+            sha256: 5d30c3a1616d135e863caef1539f94288eea260e66846424cf98d5724faea3ec
           - name: Linux arm64
             runner: ubuntu-24.04-arm
             platform: linux-arm64
-            sha256: b193478ba556125b3b8bb6b8ab56a6924aeeecbdd123c5819d2287c137d11bf6
+            sha256: 734a47a207ca0b6699698b0edd63b4585b7180e18a94ae303dd2d263352073ae
           - name: macOS arm64
             runner: macos-15
             platform: macos-arm64
-            sha256: 0bcf719d1a5207e3470d8461f203b56ca086d04baaa2858cbdc6081ccebea7d1
+            sha256: 572dc367f2a21cbbd22ffc27ef23622e8cc0631ea7986f6db1a8b402cb78c846
           - name: Windows x64
             runner: windows-latest
             platform: windows-x64
-            sha256: 61f40a7599ba280f3f4ba44e1332984d50c14ce33f146563de398a5ea90dcfb7
+            sha256: 3f13fc2145dce3149a656011cad32226c36a6a9f55445637e834f47a2aa7c7b6
 
     steps:
       - name: Check out repository
@@ -91,12 +91,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Nox 2.2.70
+      - name: Install Nox 2.2.126
         uses: ./.github/actions/setup-nox
         with:
           version: ${{ env.NOX_VERSION }}
           platform: linux-x64
-          sha256: 1920366b080bffaaf8dabef6ed4a37cd1ad4230c5b96a3b0241cba6850427b76
+          sha256: 5d30c3a1616d135e863caef1539f94288eea260e66846424cf98d5724faea3ec
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -119,12 +119,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Nox 2.2.70
+      - name: Install Nox 2.2.126
         uses: ./.github/actions/setup-nox
         with:
           version: ${{ env.NOX_VERSION }}
           platform: linux-x64
-          sha256: 1920366b080bffaaf8dabef6ed4a37cd1ad4230c5b96a3b0241cba6850427b76
+          sha256: 5d30c3a1616d135e863caef1539f94288eea260e66846424cf98d5724faea3ec
 
       - name: Set up Python
         uses: actions/setup-python@v7

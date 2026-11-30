@@ -6,6 +6,8 @@ The project uses Semantic Versioning, including explicit documentation of breaki
 
 ## Unreleased
 
+- Pin Nox 2.2.126. Verify canonical and renamed Chronos Git dependencies alongside the locked framework integrations.
+- Let the common job factories accept an optional policy and retain the existing policy-specific entry points. Represent a job's last completion as an optional UTC millisecond value. Enforce the persistent scheduler export list.
 - Require the Nox 2.2.70 verification baseline and qualified `chronos.*` imports. Standalone, Nyx and Aether consumers now fetch Chronos under the canonical package alias.
 - Enforce the exported `HandlerRegistry` API with Nox module visibility and verify SQLite's embedded-NUL behavior.
 - Add repository Codex hooks for RTK enforcement, Graphify discovery and local aggregate tool counters.

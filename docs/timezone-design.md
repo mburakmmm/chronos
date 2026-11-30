@@ -8,7 +8,7 @@ The fixture uses [IANA tzdata 2026f](https://data.iana.org/time-zones/releases/t
 
 The UTC coverage is 2024–2025 for Europe/Berlin and Australia/Lord_Howe and 1985–1987 for Asia/Kathmandu. A local coordinate must lie at least 24 hours after the coverage start and strictly before the coverage end minus 24 hours, so every candidate UTC instant under the supported offset bound lies within known coverage. The resolver rejects unknown fixtures and out-of-range coordinates. Each table supports up to 512 transitions. No host timezone is read during the Nox proof.
 
-Reproduce the fixture and run the probe with Nox 2.2.70:
+Reproduce the fixture and run the probe with Nox 2.2.126:
 
 ```sh
 python3 scripts/generate_timezone_fixture.py /path/to/tzdata2026f.tar.gz | diff -u proofs/timezone/fixture.nox -
@@ -80,4 +80,4 @@ Pass the provider as the optional fifth argument to `PersistentScheduler`. On a 
 
 When the rules have no later covered occurrence, dispatch commits an exhausted disabled record. The old payload remains available for inspection and subsequent polls return `exhausted`. One poll may still run the last covered occurrence according to its misfire policy. The scheduler reports `timezone-unavailable` for a zoned record with no configured provider, and `schedule-error` for a provider version or zone mismatch.
 
-Run `python3 scripts/verify_persistence.py` with Nox 2.2.70. The SQLite tests reopen the database after both normal closure and process exit before commit, after commit or after a handler effect. They check fold ordering, clock rewind, persisted exhaustion and explicit resume with wider coverage.
+Run `python3 scripts/verify_persistence.py` with Nox 2.2.126. The SQLite tests reopen the database after both normal closure and process exit before commit, after commit or after a handler effect. They check fold ordering, clock rewind, persisted exhaustion and explicit resume with wider coverage.

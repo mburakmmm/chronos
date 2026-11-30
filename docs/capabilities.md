@@ -1,6 +1,6 @@
 # Nox capability matrix
 
-Last updated 2026-11-28.
+Last updated 2026-11-30.
 Chronos phase 6 (`0.6.0-dev`).
 
 This document separates documentation findings from executable verification. A documented API is not marked fully verified until an appropriate Chronos proof of concept compiles and runs.
@@ -9,7 +9,7 @@ This document separates documentation findings from executable verification. A d
 
 | Item | Observed value | Status |
 |---|---|---|
-| Compiler | `noxc 2.2.70` | current verification pin; historical release evidence below |
+| Compiler | `noxc 2.2.126` | current verification pin; historical release evidence below |
 | Host | Darwin 27.2.0 arm64 | verified locally |
 | LLVM driver | `/usr/bin/clang` | present; compile/run POC verified |
 | C driver | `/usr/bin/cc` | present |
@@ -26,7 +26,7 @@ This document separates documentation findings from executable verification. A d
 | Dependency alias import | Root `cron.nox` imported as `chronos.cron` | verified |
 | Nested source namespace | `chronos/cron.nox` required `chronos.chronos.cron` | verified; rejected for Chronos layout |
 | `nox.lock` reproducible pin | Local package refs resolved to exact commits | verified in POC |
-| Fetched Chronos package | Standalone consumers and locked Nyx/Aether use the canonical `chronos` dependency alias | verified on LLVM/QBE with Nox 2.2.70 |
+| Fetched Chronos package | Standalone consumers use canonical and custom aliases; locked Nyx/Aether use `chronos` | verified on LLVM/QBE with Nox 2.2.126 |
 
 ## Time capabilities
 
@@ -73,7 +73,7 @@ The documented suspend behavior of `Instant` differs by platform, while `boot_ms
 | Generic inference | Generic identity function inferred from argument | verified on LLVM/QBE |
 | Explicit generic call syntax | `identity[str](...)` | rejected by installed 2.1.0 despite current documentation; avoid until resolved |
 | Deferred handler mutations | Context collected add/remove requests | verified as language/design POC |
-| Module visibility | Opt-in `__all__` enforces a module export list | private import rejection verified for `handler_registry` on LLVM/QBE with Nox 2.2.70 |
+| Module visibility | Opt-in `__all__` enforces a module export list | private import rejection verified for `handler_registry` and `persistent_scheduler` on LLVM/QBE with Nox 2.2.126 |
 
 ## Test and filesystem capabilities
 
@@ -177,7 +177,7 @@ This POC verifies wait/wake and command transport primitives only. Chronos backg
 
 ## Minimum Nox version
 
-The current development and CI baseline is Nox 2.2.70. Historical implementation evidence began on 2.1.0. See the [limitations audit](../NOX_LIMITATIONS.md) for version-specific results and the [compatibility matrix](compatibility.md) for current coverage.
+The current development and CI baseline is Nox 2.2.126. Historical implementation evidence began on 2.1.0. See the [limitations audit](../NOX_LIMITATIONS.md) for version-specific results and the [compatibility matrix](compatibility.md) for current coverage.
 
 ## Phase 1 implementation evidence
 
@@ -230,7 +230,7 @@ Golden tests cover lists, ranges, steps, malformed tokens, expression bounds, mi
 
 The initial job and registry slice was verified with typed handlers, captured closures, structural UTC/monotonic trigger fields, subclass dispatch, bounded class-valued lists, lexical string comparison, list insertion/removal, and custom job errors on both LLVM and QBE.
 
-The first production-shaped model used `int | None` class fields for scheduled and completion timestamps. It passed `noxc check` but reached the installed Nox 2.1.0 generic unsupported-codegen path when combined with the full job model. A minimal standalone optional-field probe succeeded, so the limitation is recorded narrowly rather than generalized. Chronos uses an explicit time-domain discriminator and `has_last_completion` flag in this model.
+The first production-shaped model used `int | None` class fields for scheduled and completion timestamps. It passed `noxc check` but reached the installed Nox 2.1.0 generic unsupported-codegen path with the full job model. Nox 2.2.126 executes the actual production job model with an optional completion field on LLVM and QBE. The scheduler keeps a separate internal due-index representation.
 
 ```text
 noxc test tests                                      -> 9 passed, 0 failed

@@ -16,7 +16,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 NOXC = os.environ.get("NOXC", "noxc")
-NOX_VERSION = "2.2.70"
+NOX_VERSION = "2.2.126"
 BACKENDS = ("llvm", "qbe")
 INTEGRATIONS = (
     (
@@ -142,7 +142,8 @@ def main() -> int:
         if options.consumer_alias:
             verify_consumer(root / "consumer", options.consumer_alias, package, revision)
             return 0
-        verify_consumer(root / "consumer", "chronos", package, revision)
+        for alias in ("chronos", "schedulelib"):
+            verify_consumer(root / f"consumer-{alias}", alias, package, revision)
         for name, resolved, expected_output in INTEGRATIONS:
             workspace = root / name
             workspace.mkdir()

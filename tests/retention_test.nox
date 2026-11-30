@@ -88,7 +88,7 @@ nox.test.assert_eq_int(failed, 500, "alternating workload failure count")
 nox.test.assert_eq_int(target.execution_count, EXECUTIONS, "history represented only by scalar execution count")
 nox.test.assert_eq_str(target.last_status, "succeeded", "latest success replaces prior failure status")
 nox.test.assert_eq_str(target.last_error_category, "", "latest success clears prior safe error category")
-nox.test.assert_true(target.has_last_completion, "one latest completion marker retained")
+nox.test.assert_true(target.last_completion_utc_ms is not None, "one latest completion timestamp retained")
 
 nox.test.assert_eq_int(len(target.metadata), METADATA_LIMIT, "job metadata remains at configured bound")
 nox.test.assert_eq_str(target.metadata[0].value, "value-0", "job metadata remains defensively isolated")

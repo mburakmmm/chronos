@@ -57,8 +57,7 @@ class Job:
     execution_count: int
     last_status: str
     last_error_category: str
-    has_last_completion: bool
-    last_completion_utc_ms: int
+    last_completion_utc_ms: int | None
     policy_config_value: JobPolicies
 
     def __init__(self, job_id: str, name: str, time_domain_value: str, trigger_kind_value: str, handler: (JobContext) -> None, enabled: bool, created_at: UtcInstant, metadata: list[JobMetadata], policy_config: JobPolicies) -> None:
@@ -84,8 +83,7 @@ class Job:
         self.execution_count = 0
         self.last_status = "never"
         self.last_error_category = ""
-        self.has_last_completion = False
-        self.last_completion_utc_ms = 0
+        self.last_completion_utc_ms = None
         self.policy_config_value = copy_job_policies(policy_config)
 
     def trigger_kind(self) -> str:
@@ -149,7 +147,6 @@ class Job:
         self.execution_count += 1
         self.last_status = status
         self.last_error_category = error_category
-        self.has_last_completion = True
         self.last_completion_utc_ms = completed_at.epoch_ms
         self.updated_at_utc_ms = completed_at.epoch_ms
 
@@ -202,23 +199,28 @@ class FixedDelayJob(Job):
 
         return self.schedule.next_after_completion(completed_at)
 
-def make_utc_job(job_id: str, name: str, trigger: UtcTrigger, handler: (JobContext) -> None, enabled: bool, created_at: UtcInstant, metadata: list[JobMetadata]) -> Job:
-    return UtcJob(job_id, name, trigger, handler, enabled, created_at, metadata, default_job_policies())
+def make_utc_job(job_id: str, name: str, trigger: UtcTrigger, handler: (JobContext) -> None, enabled: bool, created_at: UtcInstant, metadata: list[JobMetadata], policy_config: JobPolicies | None = None) -> Job:
+    return UtcJob(job_id, name, trigger, handler, enabled, created_at, metadata, _policy_or_default(policy_config))
 
 def make_utc_job_with_policies(job_id: str, name: str, trigger: UtcTrigger, handler: (JobContext) -> None, enabled: bool, created_at: UtcInstant, metadata: list[JobMetadata], policy_config: JobPolicies) -> Job:
-    return UtcJob(job_id, name, trigger, handler, enabled, created_at, metadata, policy_config)
+    return make_utc_job(job_id, name, trigger, handler, enabled, created_at, metadata, policy_config)
 
-def make_monotonic_job(job_id: str, name: str, trigger: MonotonicTrigger, handler: (JobContext) -> None, enabled: bool, created_at: UtcInstant, metadata: list[JobMetadata]) -> Job:
-    return MonotonicJob(job_id, name, trigger, handler, enabled, created_at, metadata, default_job_policies())
+def make_monotonic_job(job_id: str, name: str, trigger: MonotonicTrigger, handler: (JobContext) -> None, enabled: bool, created_at: UtcInstant, metadata: list[JobMetadata], policy_config: JobPolicies | None = None) -> Job:
+    return MonotonicJob(job_id, name, trigger, handler, enabled, created_at, metadata, _policy_or_default(policy_config))
 
 def make_monotonic_job_with_policies(job_id: str, name: str, trigger: MonotonicTrigger, handler: (JobContext) -> None, enabled: bool, created_at: UtcInstant, metadata: list[JobMetadata], policy_config: JobPolicies) -> Job:
-    return MonotonicJob(job_id, name, trigger, handler, enabled, created_at, metadata, policy_config)
+    return make_monotonic_job(job_id, name, trigger, handler, enabled, created_at, metadata, policy_config)
 
-def make_fixed_delay_job(job_id: str, name: str, schedule: FixedDelay, registered_at: MonotonicInstant, handler: (JobContext) -> None, enabled: bool, created_at: UtcInstant, metadata: list[JobMetadata]) -> Job:
-    return FixedDelayJob(job_id, name, schedule, registered_at, handler, enabled, created_at, metadata, default_job_policies())
+def make_fixed_delay_job(job_id: str, name: str, schedule: FixedDelay, registered_at: MonotonicInstant, handler: (JobContext) -> None, enabled: bool, created_at: UtcInstant, metadata: list[JobMetadata], policy_config: JobPolicies | None = None) -> Job:
+    return FixedDelayJob(job_id, name, schedule, registered_at, handler, enabled, created_at, metadata, _policy_or_default(policy_config))
 
 def make_fixed_delay_job_with_policies(job_id: str, name: str, schedule: FixedDelay, registered_at: MonotonicInstant, handler: (JobContext) -> None, enabled: bool, created_at: UtcInstant, metadata: list[JobMetadata], policy_config: JobPolicies) -> Job:
-    return FixedDelayJob(job_id, name, schedule, registered_at, handler, enabled, created_at, metadata, policy_config)
+    return make_fixed_delay_job(job_id, name, schedule, registered_at, handler, enabled, created_at, metadata, policy_config)
+
+def _policy_or_default(policy_config: JobPolicies | None) -> JobPolicies:
+    if policy_config is None:
+        return default_job_policies()
+    return policy_config
 
 def _copy_metadata(source: list[JobMetadata]) -> list[JobMetadata]:
     if len(source) > MAX_METADATA_ENTRIES:

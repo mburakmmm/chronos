@@ -143,6 +143,10 @@ nox.test.assert_eq_int(stored.revision, 1, "stored definition revision contract"
 observation: Observation = Observation()
 handler: (JobContext) -> None = observing_handler(observation)
 metadata: list[JobMetadata] = [JobMetadata("role", "contract")]
+optional_policies: JobPolicies = JobPolicies(skip, forbid, none)
+with_optional_policy: list[Job] = [make_utc_job("api.utc.optional", "UTC", OnceTrigger(UtcInstant(1000)), handler, True, UtcInstant(1000), metadata, optional_policies), make_monotonic_job("api.monotonic.optional", "Monotonic", delay, handler, True, UtcInstant(1000), metadata, optional_policies), make_fixed_delay_job("api.fixed-delay.optional", "Fixed delay", fixed_delay, MonotonicInstant(500), handler, True, UtcInstant(1000), metadata, optional_policies)]
+for configured_job in with_optional_policy:
+    nox.test.assert_eq_str(configured_job.policy_config().misfire.kind, "skip", "imported factories accept a trailing policy")
 jobs: list[Job] = [make_utc_job("api.utc", "UTC", OnceTrigger(UtcInstant(1000)), handler, True, UtcInstant(1000), metadata), make_utc_job_with_policies("api.utc.policy", "UTC policy", OnceTrigger(UtcInstant(2000)), handler, True, UtcInstant(1000), metadata, configured), make_monotonic_job("api.monotonic", "Monotonic", DelayTrigger(MonotonicInstant(500), Duration(100)), handler, True, UtcInstant(1000), metadata), make_monotonic_job_with_policies("api.monotonic.policy", "Monotonic policy", FixedRateTrigger(MonotonicInstant(500), Duration(100)), handler, True, UtcInstant(1000), metadata, configured), make_fixed_delay_job("api.fixed-delay", "Fixed delay", FixedDelay(Duration(25)), MonotonicInstant(500), handler, True, UtcInstant(1000), metadata), make_fixed_delay_job_with_policies("api.fixed-delay.policy", "Fixed delay policy", FixedDelay(Duration(25)), MonotonicInstant(500), handler, True, UtcInstant(1000), metadata, configured)]
 nox.test.assert_eq_int(len(jobs), 6, "all public job factories compile")
 nox.test.assert_eq_str(jobs[0].job_id, "api.utc", "job identity contract")

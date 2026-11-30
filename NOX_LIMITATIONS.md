@@ -2,7 +2,24 @@
 
 This file tracks compiler/runtime behavior encountered while implementing Chronos. It is intentionally separate from Chronos feature limitations. Entries remain open until the relevant Nox fix is verified with the recorded reproducer on every affected backend.
 
-Original observations used Nox 2.1.0 on macOS arm64. Historical audits used 2.1.111, 2.1.186 and 2.2.70. Chronos CI remains pinned to Nox 2.2.70.
+Original observations used Nox 2.1.0 on macOS arm64. Chronos CI now pins Nox 2.2.126.
+
+## Nox 2.2.126 integration audit — 2026-11-30
+
+| Entry | Result and Chronos integration |
+|---|---|
+| NXL-001 | Production jobs use an optional integer for the most recent completion. Tests distinguish a missing completion from an epoch-zero completion. The exact original failing program was never recovered. |
+| NXL-002 | List-parameter insertion passes on LLVM and QBE. |
+| NXL-003 | The qualified shadowing proof passes on LLVM and QBE. |
+| NXL-004 | The pre-epoch conversion proof passes. Chronos retains its explicit nonnegative UTC range. |
+| NXL-005 | All three job factories accept an optional trailing policy across module boundaries. Existing direct calls and `_with_policies` entry points still work. |
+| NXL-006 | The explicit checkpoint and await proofs pass. Uninstrumented computation still completes according to Nox's cooperative cancellation contract. |
+| NXL-007 | **Resolved.** Nox 2.2.114 canonicalizes module identity using the dependency manifest name. The minimal fixture and real cron/scheduler consumers work under canonical and renamed aliases on LLVM and QBE with 2.2.126. |
+| NXL-008 | `handler_registry` and `persistent_scheduler` enforce their opt-in `__all__` lists. Negative checks cover both backends. |
+| NXL-009 | SQLite still preserves embedded NUL. Chronos rejects NUL as part of its stored-data format. |
+| NXL-010 | The list-capturing closure proof passes on LLVM and QBE. |
+
+The [2.2.114 source change](https://github.com/mburakmmm/nox-lang/commit/23c5368ed3f7193cf016e80c5c1e90eb3e561259) also improves optional narrowing and spawning from protocol-typed functions. Nox 2.2.119 through 2.2.126 add self-hosted code generation in stages. Chronos tests the released compiler's default LLVM and QBE paths. [Nox 2.2.126 release](https://github.com/mburakmmm/nox-lang/releases/tag/v2.2.126)
 
 ## Nox 2.2.108 follow-up — 2026-11-28
 
@@ -25,7 +42,7 @@ The installed compiler reported `noxc 2.2.107`, matching the [latest official re
 | NXL-009 | SQLite returns three bytes with the NUL preserved at index 1 on both backends. |
 | NXL-010 | A closure captures and mutates the list parameter on both backends. |
 
-NXL-007 is the current upstream fix candidate. Run the standalone reproducer with `python3 scripts/reproduce_package_alias.py`. The fixture needs only Git and Nox. NXL-006 would call for a separately designed isolation feature only if forced termination is required. NXL-001 should stay provisional until an exact failing program can be recovered.
+NXL-007 was the open compiler bug at this audit. The retained standalone fixture requires Git and Nox and runs with `python3 scripts/reproduce_package_alias.py`.
 
 ## Nox 2.2.70 audit
 
@@ -48,7 +65,7 @@ The upstream [Nox 2.2.70 source and changelog](https://github.com/mburakmmm/nox-
 
 ## NXL-001 — production-shaped optional primitive fields reach unsupported codegen
 
-Status: representative `optional_job_fields.nox` proof passes on 2.2.70 and 2.2.107 LLVM/QBE. The original failure lacked a reliable reproducer.
+Status: the representative proof and production optional completion timestamp pass on Nox 2.2.126 LLVM/QBE. The original failure lacked a reliable reproducer.
 
 Observed: 2026-11-10
 
@@ -56,7 +73,7 @@ Affected stage: code generation after successful type checking
 
 A production-shaped job class containing `int | None` fields for next-run and completion timestamps passed `noxc check` but failed during code generation through the generic unsupported-codegen path. A small standalone optional-field probe succeeded, so this is not yet reduced to a reliable minimal reproducer; the failure appears to require the larger combination of subclasses, protocol-valued trigger fields, closure-valued handlers, and optional primitive fields.
 
-Chronos workaround: store an explicit discriminator/`has_*` boolean plus a nonoptional integer field. See `Job.has_last_completion` and `ScheduledEntry.has_next`.
+The original workaround stored a boolean and an integer. `Job.last_completion_utc_ms` now stores an optional integer. The scheduler's internal due-index representation still uses an explicit presence bit.
 
 Fix verification:
 
@@ -143,7 +160,7 @@ Resolution evidence (2026-11-13): the retained reproducer completed on LLVM and 
 
 ## NXL-005 — omitted default optional argument fails across a module boundary
 
-Status: retained importing consumer passes on 2.2.70 and 2.2.107 LLVM/QBE.
+Status: retained importing consumer and the updated production factories pass on Nox 2.2.126 LLVM/QBE.
 
 Observed: 2026-11-11
 
@@ -164,7 +181,7 @@ noxc check --backend qbe proofs/limitations/default_policy_factory_consumer.nox 
 
 Expected behavior: callers may omit a trailing parameter whose default is the literal `None`, as documented for Nox functions. Observed behavior: the default is not applied correctly for these exported factories, which also contain protocol-typed and closure-typed parameters.
 
-Chronos workaround: preserve the original factory signatures and expose explicit `make_*_with_policies` factories with a required `JobPolicies` argument.
+The initial workaround used separate `make_*_with_policies` functions. They remain available for compatibility and delegate to the common factories.
 
 Fix verification:
 
@@ -199,7 +216,7 @@ Fix/capability verification:
 
 ## NXL-007 — a package cannot use one internal import form in both its own project and a consumer
 
-Status: project self-import and canonical alias work. Renamed dependency aliases still fail with duplicate module definitions on Nox 2.2.107 and 2.2.108 LLVM/QBE.
+Status: resolved in Nox 2.2.114 and verified on 2.2.126 LLVM/QBE. CI exercises both canonical and renamed aliases.
 
 Observed: 2026-11-13 with Nox 2.1.111 on macOS arm64
 
@@ -216,7 +233,7 @@ noxc check proofs/limitations/package_self_import.nox
 
 Using an unqualified internal import such as `from time import UtcInstant` makes the source checkout compile, but it is not a safe package workaround. When the module is loaded through a dependency alias, that unqualified import is resolved against the consumer's project root. It either fails when the consumer has no matching file or can bind to unrelated consumer code.
 
-Previous Chronos impact: the v0.5.0 release is source-checkout-only. The current development line uses package-qualified imports and verifies Git dependency consumption under `chronos`.
+Previous Chronos impact: the v0.5.0 release is source-checkout-only. The current development line uses package-qualified imports and verifies Git dependency consumption under `chronos` and `schedulelib`.
 
 The installed 2.2.87 compiler also passed the canonical cron and scheduler consumers on LLVM/QBE. The alternate `schedulelib` alias again produced `DuplicateDefinition: protocol already defined: Clock` on LLVM.
 
@@ -233,7 +250,7 @@ Fix verification:
 
 ## NXL-008 — module visibility cannot enforce a public API allowlist
 
-Status: opt-in `__all__` verified in `handler_registry` on 2.2.70 and 2.2.107 LLVM/QBE.
+Status: opt-in `__all__` verified for `handler_registry` and `persistent_scheduler` on Nox 2.2.126 LLVM/QBE.
 
 Observed: 2026-11-16 with Nox 2.1.111 and 2.1.186 on macOS arm64
 
