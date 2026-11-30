@@ -35,7 +35,7 @@ Chronos is a Nox-native library for deterministic UTC scheduling, monotonic time
 | Overlap policies | Implemented | Forbid and one bounded pending occurrence |
 | Retry policies | Implemented | None, fixed delay, and capped exponential backoff |
 | Lifecycle events | Implemented | Synchronous bounded listeners with safe error categories |
-| Public API contract | Experimental | Curated allowlist; no Stable names before the first tagged release |
+| Public API contract | Experimental | The stable 1.0 surface is under review |
 | Compiler-enforced API visibility | Opt-in | `handler_registry` and `persistent_scheduler` enforce their `__all__` export lists |
 | Nyx/Aether integration examples | Verified separately | Request-driven manual polling; no core dependency or background claim |
 | Nox package dependency consumption | Experimental | Git dependency with canonical or custom aliases on Nox 2.2.126 |
@@ -45,7 +45,7 @@ Chronos is a Nox-native library for deterministic UTC scheduling, monotonic time
 | Persistent scheduler | Experimental | Application-driven polling for watched UTC one-shot, UTC cron and opt-in IANA zoned cron definitions |
 | Stored UTC one-shot dispatch | Experimental | At most one callback start per armed record through the single-owner SQLite path |
 | Stored UTC cron dispatch | Experimental | Commit the next occurrence before invoking a callback through the single-owner SQLite path |
-| Durable scheduling and distributed coordination | Deferred | Definition reopen is proven, but no restart/delivery guarantee exists |
+| Distributed coordination | Deferred | SQLite delivery runs under a single scheduler owner |
 
 ## Quick start
 
@@ -163,6 +163,7 @@ python3 scripts/verify.py
 | Performance benchmarks | [docs/benchmarks.md](docs/benchmarks.md) |
 | Time semantics | [docs/time-semantics.md](docs/time-semantics.md) |
 | UTC cron grammar | [docs/cron.md](docs/cron.md) |
+| IANA time zones | [docs/timezones.md](docs/timezones.md) |
 | Scheduler lifecycle | [docs/scheduler.md](docs/scheduler.md) |
 | Jobs and registry | [docs/jobs.md](docs/jobs.md) |
 | Execution policies | [docs/policies.md](docs/policies.md) |
@@ -172,7 +173,7 @@ python3 scripts/verify.py
 | Security model | [docs/security.md](docs/security.md) |
 | Platform compatibility | [docs/compatibility.md](docs/compatibility.md) |
 | Nox limitations | [NOX_LIMITATIONS.md](NOX_LIMITATIONS.md) |
-| Release roadmap | [todo.md](todo.md) |
+| Release roadmap | [docs/roadmap.md](docs/roadmap.md) |
 
 ## Contributing and security
 

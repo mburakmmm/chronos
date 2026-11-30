@@ -6,6 +6,7 @@ The project uses Semantic Versioning, including explicit documentation of breaki
 
 ## Unreleased
 
+- Isolate timezone-provider exceptions to the affected persistent watch and report fixed error messages. Later watched jobs remain eligible to run.
 - Pin Nox 2.2.126. Verify canonical and renamed Chronos Git dependencies alongside the locked framework integrations.
 - Let the common job factories accept an optional policy and retain the existing policy-specific entry points. Represent a job's last completion as an optional UTC millisecond value. Enforce the persistent scheduler export list.
 - Require the Nox 2.2.70 verification baseline and qualified `chronos.*` imports. Standalone, Nyx and Aether consumers now fetch Chronos under the canonical package alias.

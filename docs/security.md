@@ -1,6 +1,6 @@
 # Security model
 
-Status: Phase 4 core and Phase 5 SQLite reviews recorded. Phase 6 engineering review and regression fixes are recorded below. Independent Phase 6 sign-off remains open.
+Status: Phase 6 passed independent architecture and security review after the SEC-006 remediation in `cfa03bb`.
 
 ## Phase 6 IANA and persistence review
 
@@ -11,12 +11,30 @@ The review traced generator input, provider lookup, stored cursor validation, SQ
 | SEC-003. The generator loaded an unlimited file and reopened its path after verifying the checksum. | Read at most 4 MiB plus one byte for overflow detection. Verify and extract the same byte snapshot. Regression tests cover oversized files, digest mismatch and replacement of the path after verification. |
 | SEC-004. Validating a stored cursor could launch a forward cron search. An impossible cron expression could exhaust the search window and mask an invalid record as a schedule error. | Check only the stored instant against its offset segment, cron fields and fold policy. The SQLite regression checks invalid status, unchanged revisions and continued polling of later watches. |
 | SEC-005. Stored zone names could contain empty or dot path components before reaching a provider. | Reject these components before provider lookup. A provider still owns its allowlist and any access to external data. |
+| SEC-006. An exception from an injected timezone provider could escape the per-job fault boundary and stop later watches. | Convert exceptions from provider version and rules lookups into fixed `TimezoneError` messages. SQLite regressions check both calls, cursor preservation and successful dispatch of a later UTC watch. |
 
 SQLite writes use bound parameters and a revision compare-and-swap. The single-owner scheduler commits cursor consumption before invoking the trusted handler. The restart tests cover exit before commit, after commit and after a handler effect. A committed occurrence can remain unstarted if the process exits between commit and invocation. The old and replacement providers must be trusted when an operator migrates or resumes a record.
 
 The delivery regression also covers a missing handler. Pending and skipped polls do not resolve one. An eligible execution still requires a registered handler before the compare-and-swap and remains unconsumed if binding fails.
 
 Run `python -B scripts/test_timezone_generator.py` and `python3 scripts/verify_persistence.py` with Nox 2.2.126. For coverage bounds and the recovery procedure, see [IANA zoned cron](timezone-design.md).
+
+### Independent review result
+
+The review candidate is Chronos `8e35e14` on Nox 2.2.126. All six CI jobs passed, including the four platform runners, the SQLite delivery tests and the Nyx/Aether integration job. [Candidate CI run](https://github.com/mburakmmm/chronos/actions/runs/46458866260)
+
+The independent reviewer compared the candidate to `b9bbba6` and required changes for SEC-006. A separate LLVM/QBE fixture reproduced both raw exception propagation and the skipped subsequent watch on the candidate.
+
+The same reviewer independently retested the remediation in `cfa03bb` and passed the Phase 6 gate. The freestanding persistence check, civil-time probe and stored zoned cron regression passed on Nox 2.2.126 LLVM and QBE. The original fixture now dispatches the later UTC watch and advances its stored revision to 2. Both failing provider methods leave the zoned cursor unchanged and expose only fixed status and error messages.
+
+| Boundary | Evidence to review |
+|---|---|
+| IANA archive and provider | `scripts/generate_timezone_fixture.py` verifies and extracts one bounded archive snapshot. `scripts/test_timezone_generator.py` covers archive replacement and digest/size rejection. `proofs/timezone/resolve_probe.nox` checks gaps, folds and historical offsets. |
+| Stored configuration and search | `stored_zoned_cron.nox` validates identifiers, the pinned version and the exact cursor before evaluating delivery. `local_cron.nox` bounds candidate search. The storage integration proof checks that malformed definitions leave revisions unchanged. |
+| Delivery and authority | `stored_dispatch.nox` binds an eligible handler before consuming the occurrence and runs it only after the store commits. `proofs/persistence/restart_worker.nox` exercises interruption at the commit and callback boundaries. |
+| Recovery and shutdown | `persistent_scheduler.nox` limits work to watched records and owns stop state. Integration tests cover stop during execution, missing handlers, clock rewind, and explicit resume when the ruleset's coverage is exhausted. |
+
+The reviewed deployment assumptions are a trusted application-supplied provider and registry, one scheduler owner per store, and a SQLite connection in autocommit mode.
 
 ## Phase 4 review result
 

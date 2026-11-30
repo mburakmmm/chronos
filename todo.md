@@ -436,7 +436,7 @@ Faz 5 geliştirme kapsamı tamamlandı. Sürüm etiketi ve yayın kullanıcı on
 - [x] Faz 6 mühendislik incelemesinde arşiv byte sınırını, doğrulanan snapshot’ın kullanılmasını ve hatalı kalıcı kayıtların sınıflandırılmasını regresyon testleriyle doğrula. [SEC-003–005](docs/security.md#phase-6-iana-and-persistence-review)
 - [x] Kalıcı one-shot, UTC cron ve zoned cron için handler bağlı değilken pending/skip davranışını, çalışmaya uygun occurrence için revision’ın korunmasını doğrula.
 - [x] Nox 2.2.126 pinine geç; yeniden adlandırılmış paket tüketimini, isteğe bağlı job politikası ve tamamlanma alanlarını, modül görünürlüğünü ve checkpoint’i iki backend’de doğrula.
-- [ ] Faz 6 çıkışı için bağımsız mimari ve güvenlik incelemesini kaydet.
+- [x] Faz 6 bağımsız mimari ve güvenlik incelemesi geçildi. SEC-006 düzeltmesi `cfa03bb` ile LLVM/QBE üzerinde yeniden doğrulandı. [İnceleme sonucu](docs/security.md#independent-review-result)
 
 ## PostgreSQL ve dağıtık koordinasyon
 
@@ -451,6 +451,7 @@ Faz 5 geliştirme kapsamı tamamlandı. Sürüm etiketi ve yayın kullanıcı on
 
 # Phase 7 — Chronos `1.0.0`: stabil sürüm
 
+- [x] Faz 7 çalışma sırasını ve yayın kapılarını [yol haritasına](docs/roadmap.md) yaz.
 - [ ] Minimal public API'yi Stable olarak dondur.
 - [ ] Tüm public API contract testlerini tamamla.
 - [ ] README gereksinimlerinin tamamını gerçek ve güncel örneklerle karşıla.
@@ -535,4 +536,4 @@ Kullanıcı onayı gereken sonraki adım:
 
 ## Sıradaki aktif iş
 
-Faz 6 / `0.6.0-dev`. Sürümlü IANA sağlayıcısı ve tek sahipli kalıcı zoned cron doğrulandı. Mühendislik incelemesindeki SEC-003–005 düzeltildi. Faz 7’ye geçiş için bağımsız mimari ve güvenlik onayı bekleniyor. PostgreSQL ve dağıtık koordinasyon için ayrı onay gerekiyor.
+Faz 7 hazırlığı / `0.6.0-dev`. Faz 6’nın bağımsız mimari ve güvenlik incelemesi tamamlandı. Sıradaki iş, minimal Stable API adayını belirlemek ve çağıran uygulama düzeyindeki sözleşme testlerini tamamlamak. [Yol haritası](docs/roadmap.md)

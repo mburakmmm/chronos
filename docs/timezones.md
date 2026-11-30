@@ -1,16 +1,7 @@
 # Time zones
 
-Status: deferred; UTC-only MVP.
+The core cron parser, calendar conversions and UTC triggers use UTC. Logs and examples label UTC calendar times explicitly.
 
-Nox 2.1.0's documented `nox.time.DateTime` is UTC-only and provides no IANA timezone database. Chronos does not invent local-time or daylight-saving behavior on top of this API.
+The experimental persistent scheduler accepts an application-generated, version-pinned IANA provider for zoned cron. The application selects a case-sensitive zone name, coverage window and fold policy. Repeated local times can run at the first, last, both or neither UTC occurrence. Nonexistent local times are skipped. Chronos always uses the configured zone and ruleset version.
 
-For the MVP:
-
-- Cron expressions are evaluated in UTC.
-- Calendar trigger fields are interpreted in UTC.
-- Logs, help text, API documentation, and examples label calendar times as UTC.
-- Fixed UTC offsets are not presented as named time zones.
-- The machine locale or operating-system local zone is never inferred implicitly.
-- Non-UTC timezone input is rejected rather than silently converted.
-
-Future IANA timezone support requires a separate adapter, a licensed and versioned tzdata source, explicit ambiguous/nonexistent local-time policies, and transition tests. It is not part of the core MVP.
+Use the provider guide to generate data, run an example, and migrate or resume a persisted schedule when its ruleset changes or its coverage ends. [IANA provider and DST policy](timezone-design.md)
