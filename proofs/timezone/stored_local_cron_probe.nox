@@ -5,10 +5,10 @@ from chronos.clock import FakeClock
 from chronos.errors import InvalidStoredJobError, StoreConflictError, TimeRangeError
 from chronos.handler_registry import HandlerRegistry
 from chronos.job import JobContext
-from chronos.job_codec import encode_policies
+from chronos.job_codec import encode_once_utc, encode_policies
 from chronos.persistent_scheduler import PersistentPollResult, PersistentScheduler
 from chronos.policy import JobPolicies, default_job_policies, forbid_overlap, no_retry, skip_misfires
-from chronos.timezone_civil import ZoneProvider
+from chronos.timezone_civil import ZoneProvider, rules_for_version
 from proofs.timezone.fixture import FixtureZoneProvider
 from chronos.timezone import TimezoneError, ZoneRules
 from chronos.stored_zoned_cron import ZONED_CRON_KIND, ZonedCronConfig, dispatch_zoned_cron, encode_zoned_cron, migrate_zoned_cron, validate_zoned_cron
@@ -34,6 +34,49 @@ class ShiftedBerlinProvider:
         if zone_name != "Europe/Berlin":
             raise TimezoneError("unknown synthetic timezone")
         return ZoneRules(1704067200000, 1767225600000, self.offset_seconds, [])
+
+class FailingZoneProvider:
+    fail_version: bool
+
+    def __init__(self, fail_version: bool) -> None:
+        self.fail_version = fail_version
+
+    def version(self) -> str:
+        if self.fail_version:
+            raise ValueError("private provider version details")
+        return "2026f"
+
+    def rules_for(self, zone_name: str) -> ZoneRules:
+        raise ValueError("private provider rule details")
+
+def verify_provider_failure(backend: JobStore, handlers: HandlerRegistry, schedule_provider: ZoneProvider, fail_version: bool, suffix: str) -> None:
+    failing: ZoneProvider = FailingZoneProvider(fail_version)
+    expected: str = "timezone provider could not load zone rules"
+    if fail_version:
+        expected = "timezone provider could not report its version"
+    try:
+        rules_for_version(failing, "2026f", "Europe/Berlin")
+        raise ValueError("provider failure was swallowed")
+    except TimezoneError as error:
+        nox.test.assert_eq_str(error.message, expected, "provider exceptions use fixed messages")
+
+    planned: UtcInstant = UtcInstant(1729989000000)
+    config: str = encode_zoned_cron(schedule_provider, "2026f", "Europe/Berlin", "30 2 * * *", "both", "skip", planned)
+    policy: str = encode_policies(default_job_policies())
+    zoned_id: str = "provider-" + suffix
+    once_id: str = "later-" + suffix
+    backend.put(make_stored_job_definition(zoned_id, "Zoned", "report", "public", ZONED_CRON_KIND, config, policy, True, planned, planned, 1), 0)
+    backend.put(make_stored_job_definition(once_id, "UTC", "report", "public", "once-utc", encode_once_utc(planned), policy, True, planned, planned, 1), 0)
+    engine: PersistentScheduler = PersistentScheduler(backend, handlers, FakeClock(planned.epoch_ms, 0), 2, failing)
+    engine.watch(zoned_id)
+    engine.watch(once_id)
+    engine.start()
+    results: list[PersistentPollResult] = engine.tick()
+    nox.test.assert_eq_str(results[0].status, "schedule-error", "provider failure is isolated to its watch")
+    nox.test.assert_eq_int(read(backend, zoned_id).revision, 1, "provider failure does not consume the zoned occurrence")
+    nox.test.assert_eq_str(results[1].status, "succeeded", "later independent watch still executes")
+    nox.test.assert_eq_int(read(backend, once_id).revision, 2, "later watch commits")
+    engine.stop()
 
 def read(backend: JobStore, job_id: str) -> StoredJobDefinition:
     definition: StoredJobDefinition | None = backend.load(job_id)
@@ -177,6 +220,8 @@ for index in range(len(invalid_configs)):
     nox.test.assert_eq_str(results[index].status, "invalid-definition", "invalid persisted input is classified exactly")
     nox.test.assert_eq_int(read(resumed, results[index].job_id).revision, 1, "invalid definition cannot consume its cursor")
 nox.test.assert_eq_str(results[4].status, "pending", "bad definitions do not prevent later watches")
+verify_provider_failure(resumed, handlers, extended, True, "version")
+verify_provider_failure(resumed, handlers, extended, False, "rules")
 resumed.close()
 nox.fs.remove_file(path)
 print("zoned-cron-storage-ok")

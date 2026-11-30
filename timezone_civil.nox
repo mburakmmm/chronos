@@ -33,9 +33,19 @@ def resolve_civil(provider: ZoneProvider, expected_version: str, zone_name: str,
     return rules.resolve(civil.to_wall_time())
 
 def rules_for_version(provider: ZoneProvider, expected_version: str, zone_name: str) -> ZoneRules:
-    if expected_version == "" or provider.version() != expected_version:
+    if expected_version == "":
         raise TimezoneError("timezone ruleset version mismatch")
-    return provider.rules_for(zone_name)
+    actual_version: str = ""
+    try:
+        actual_version = provider.version()
+    except Exception:
+        raise TimezoneError("timezone provider could not report its version")
+    if actual_version != expected_version:
+        raise TimezoneError("timezone ruleset version mismatch")
+    try:
+        return provider.rules_for(zone_name)
+    except Exception:
+        raise TimezoneError("timezone provider could not load zone rules")
 
 def _month_days(year: int, month: int) -> int:
     if month == 2:
