@@ -6,7 +6,7 @@ This document is the authoritative Chronos API allowlist. Nox 2.2.126 supports o
 
 ## Stability labels
 
-- **Stable:** compatibility is preserved according to SemVer. Chronos has no Stable names before its first tagged release and external package-consumption test.
+- **Stable:** compatibility is preserved according to SemVer once the 1.0 contract is adopted. The current development version has no Stable names.
 - **Experimental:** supported and tested for the current `0.x` development line, but may change with an explicitly documented `0.x` migration.
 - **Deprecated:** still supported temporarily, with a documented replacement and removal target. There are no Deprecated names today.
 - **Internal:** implementation detail with no compatibility promise. This includes every name not explicitly listed as Experimental below, every leading-underscore name, mutable implementation storage, and everything under `proofs/` and `benchmarks/`.
@@ -41,6 +41,20 @@ Methods and fields are supported only when their contract is explicitly describe
 The following previously tempting entry points are explicitly **Internal**: `InvalidTriggerError`; `CronField`; `UtcJob`, `MonotonicJob`, and `FixedDelayJob`; `RegisteredJob` and `JobRegistry`; `ExecutionOutcome` and `InlineExecutor`; `EventDispatcher`; `ScheduledEntry` and `DueItem`; raw scheduler/policy/event state, kind, and bound constants; `copy_job_policies`; and every leading-underscore helper. Applications should use factories and `Scheduler` forwarding methods instead.
 
 Persistence schema/format constants, store validation/copy helpers and the direct `StoredJobDefinition` constructor are Internal.
+
+## Proposed stable surface for 1.0
+
+The candidate covers the manually driven, in-process scheduler. Each entry refers to its documented constructors, methods, fields and observable behavior below.
+
+| Area | Candidate names |
+|---|---|
+| Clock and time | `Clock`, `FakeClock`, `SystemClock`, `UtcInstant`, `MonotonicInstant`, `Duration`, `MIN_MS`, `MAX_MS`, `add_duration`, `subtract_duration`, `add_monotonic_duration`, `elapsed_between`, `multiply_duration`, `require_positive_interval` |
+| Triggers and cron | `UtcTrigger`, `MonotonicTrigger`, `OnceTrigger`, `DelayTrigger`, `FixedRateTrigger`, `FixedDelay`, `CronSchedule`, `CronTrigger`, `parse` |
+| Jobs and policies | `Job`, `JobContext`, `JobMetadata`, `make_utc_job`, `make_monotonic_job`, `make_fixed_delay_job`, `JobPolicies`, `MisfirePolicy`, `OverlapPolicy`, `RetryPolicy`, `skip_misfires`, `fire_once_misfires`, `catch_up_misfires`, `forbid_overlap`, `queue_one_overlap`, `no_retry`, `fixed_retry`, `exponential_retry`, `default_job_policies` |
+| Scheduler and observability | `Scheduler`, `TickResult`, `ChronosEvent` and the documented `EVENT_*` constants |
+| Core error types | `ChronosError`, `InvalidDurationError`, `TimeRangeError`, `CronParseError`, `CronSearchLimitError`, `InvalidJobError`, `DuplicateJobError`, `JobNotFoundError`, `SchedulerStateError`, `InvalidPolicyError`, `InvalidEventError`, `EventListenerLimitError` |
+
+The candidate keeps the optional persistence and timezone APIs, framework examples, and compatibility factory variants in the experimental surface for separate review. The list above is a review candidate. Use the current allowlist and stability labels when consuming the development branch. [Release roadmap](roadmap.md)
 
 ## `chronos.errors` — Experimental
 
@@ -408,4 +422,4 @@ These imports work at the project root and in a fetched Git dependency under the
 
 `tests/api_contract_test.nox` uses package-qualified imports to exercise checked time arithmetic, clock adapters, trigger boundaries, cron matching, policy bounds, job factories, events and scheduler lifecycle on LLVM and QBE.
 
-The separate `scripts/verify_integrations.py` check builds and runs standalone cron and scheduler consumers against a fetched Git dependency.
+The separate `scripts/verify_integrations.py` check runs the same API contract alongside standalone cron and scheduler examples against a fetched Git dependency. It exercises canonical and custom package aliases on LLVM and QBE.

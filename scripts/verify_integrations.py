@@ -111,17 +111,18 @@ def verify_consumer(workspace: Path, alias: str, package: Path, revision: str) -
     workspace.mkdir()
     write_manifest(workspace, {"name": "chronos_consumer", "entry": "main.nox",
                                "requires": [dependency(alias, package, revision)]})
-    examples = (
-        ("poll.nox", "main.nox", "before 0\nran notify.once scheduled 1250\nafter 1 True"),
-        ("cron_utc.nox", "cron_demo.nox", "2024-01-01 09:00:00 UTC\n2024-02-29 00:00:00 UTC"),
+    cases = (
+        ("examples/poll.nox", "main.nox", "before 0\nran notify.once scheduled 1250\nafter 1 True"),
+        ("examples/cron_utc.nox", "cron_demo.nox", "2024-01-01 09:00:00 UTC\n2024-02-29 00:00:00 UTC"),
+        ("tests/api_contract_test.nox", "api_contract.nox", ""),
     )
-    for source, filename, _ in examples:
-        snippet = (ROOT / "examples" / source).read_text(encoding="utf-8")
+    for source, filename, _ in cases:
+        snippet = (ROOT / source).read_text(encoding="utf-8")
         (workspace / filename).write_text(snippet.replace("from chronos.", f"from {alias}."), encoding="utf-8")
     run([NOXC, "fetch"], workspace)
     verify_lock(workspace, {alias: revision})
     for backend in BACKENDS:
-        for _, filename, expected in examples:
+        for _, filename, expected in cases:
             run([NOXC, "run", "--backend", backend, filename], workspace, expected)
 
 
@@ -158,7 +159,8 @@ def main() -> int:
                 )
 
     print(
-        "Verified real Chronos package consumption and locked Nyx/Aether integrations on LLVM and QBE."
+        "Verified Chronos package API contracts and examples under canonical and custom aliases "
+        "and locked Nyx/Aether integrations on LLVM and QBE."
     )
     return 0
 

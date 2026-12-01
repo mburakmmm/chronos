@@ -51,6 +51,6 @@ NOX_HOME=/tmp/chronos-integration-home python3 scripts/verify_integrations.py
 
 The first run requires network access to fetch the locked framework commits. The verifier requires Nox 2.2.126, verifies the resolved revisions and runs both examples on LLVM and QBE.
 
-The verifier commits working-tree Chronos modules to a temporary Git repository. It uses `noxc fetch` to run standalone cron and scheduler examples under both `chronos` and `schedulelib`, then builds the locked framework consumers under `chronos`. Nox 2.2.114 fixed the module identity regression. Run `python3 scripts/reproduce_package_alias.py` for the minimal fixture. [NXL-007](../NOX_LIMITATIONS.md#nxl-007--a-package-cannot-use-one-internal-import-form-in-both-its-own-project-and-a-consumer)
+The verifier commits working-tree Chronos modules to a temporary Git repository. It uses `noxc fetch` to run the API contract and standalone cron and scheduler examples under both `chronos` and `schedulelib`, then builds the locked framework consumers under `chronos`. Nox 2.2.114 fixed the module identity regression. Run `python3 scripts/reproduce_package_alias.py` for the minimal fixture. [NXL-007](../NOX_LIMITATIONS.md#nxl-007--a-package-cannot-use-one-internal-import-form-in-both-its-own-project-and-a-consumer)
 
 The examples are compiled and executed without starting a server or opening a socket. They validate the complete adapter functions through Nox code generation, not live HTTP timing or multi-worker behavior.

@@ -57,6 +57,27 @@ def corruption_error_is_store_error() -> bool:
         return error.message == "stored data is corrupted"
     return False
 
+def rejects_duplicate_job(engine: Scheduler, job: Job) -> bool:
+    try:
+        engine.add(job)
+    except DuplicateJobError as error:
+        return error.job_id == job.job_id
+    return False
+
+def rejects_unknown_job(engine: Scheduler) -> bool:
+    try:
+        engine.remove("api.missing")
+    except JobNotFoundError as error:
+        return error.job_id == "api.missing"
+    return False
+
+def rejects_stopped_tick(engine: Scheduler) -> bool:
+    try:
+        engine.tick()
+    except SchedulerStateError as error:
+        return error.state == "stopped"
+    return False
+
 nox.test.assert_eq_int(MIN_MS, 0, "minimum millisecond bound")
 nox.test.assert_true(MAX_MS > MIN_MS, "maximum millisecond bound")
 nox.test.assert_true(duration_error_is_chronos_error(), "public errors derive from ChronosError")
@@ -163,6 +184,8 @@ engine.add(jobs[0])
 engine.add(jobs[1])
 engine.add(jobs[2])
 nox.test.assert_eq_str(engine.state(), "created", "scheduler created contract")
+nox.test.assert_true(rejects_duplicate_job(engine, jobs[0]), "duplicate registration is a typed error")
+nox.test.assert_true(rejects_unknown_job(engine), "unknown job removal is a typed error")
 nox.test.assert_eq_int(len(engine.list_jobs()), 3, "scheduler listing contract")
 nox.test.assert_true(engine.next_run_utc("api.utc.policy") is not None, "scheduler UTC inspection contract")
 nox.test.assert_true(engine.next_run_monotonic("api.monotonic") is not None, "scheduler monotonic inspection contract")
@@ -192,4 +215,5 @@ nox.test.assert_true(EVENT_STARTED in observation.event_kinds, "started event de
 nox.test.assert_true(EVENT_SUCCEEDED in observation.event_kinds, "succeeded event delivery contract")
 engine.stop()
 nox.test.assert_eq_str(engine.state(), "stopped", "scheduler stop contract")
+nox.test.assert_true(rejects_stopped_tick(engine), "terminal stop rejects a later tick")
 nox.test.assert_true(EVENT_SCHEDULER_STOPPED in observation.event_kinds, "stopped event delivery contract")
