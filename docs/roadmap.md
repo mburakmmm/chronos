@@ -4,7 +4,7 @@ Chronos is preparing its first stable API. The active development version is `0.
 
 ## 1.0 preparation
 
-1. Review the proposed stable contract for UTC and monotonic time, triggers, jobs, policies, events, and application-driven scheduling. The API contract now runs in an external Git consumer. Verify remaining name and behavior coverage before freezing the surface. [Proposed stable API](api.md#proposed-stable-surface-for-10)
+1. The stable contract for UTC and monotonic time, triggers, jobs, policies, events, and application-driven scheduling is frozen for 1.0. The API contract runs in an external Git consumer under canonical and renamed aliases. [Stable API](api.md#stable-surface-for-10)
 2. Review optional persistence, IANA providers, and framework integration APIs separately for stability. Update the public API list and migration guide with the resulting guarantees.
 3. Build a release candidate and run the complete verification matrix on Linux x64 and arm64, macOS arm64, and Windows x64. Record optional SQLite and framework results, documented limits, and security and resource checks.
 4. Publish the release after explicit maintainer approval.

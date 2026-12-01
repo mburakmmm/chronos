@@ -1,0 +1,29 @@
+from chronos.clock import FakeClock
+from chronos.job import Job, JobContext, make_fixed_delay_job
+from chronos.scheduler import Scheduler
+from chronos.time import Duration, MonotonicInstant, UtcInstant
+from chronos.trigger import FixedDelay
+
+def cleanup_handler(clock: FakeClock) -> (JobContext) -> None:
+    def cleanup(context: JobContext) -> None:
+        print("cleanup", context.scheduled_time_ms)
+        # Simulate ten milliseconds of work with a deterministic clock.
+        clock.advance(Duration(10))
+    return cleanup
+
+clock: FakeClock = FakeClock(1000, 500)
+engine: Scheduler = Scheduler(clock, 8)
+target: Job = make_fixed_delay_job("cleanup", "Cleanup", FixedDelay(Duration(40)), MonotonicInstant(500), cleanup_handler(clock), True, UtcInstant(1000), [])
+engine.add(target)
+engine.start()
+clock.advance(Duration(40))
+engine.tick()
+
+following: MonotonicInstant | None = engine.next_run_monotonic("cleanup")
+if following is not None:
+    print("next monotonic deadline", following.as_ms())
+clock.advance(Duration(39))
+print("early dispatches", engine.tick().dispatched())
+clock.advance(Duration(1))
+engine.tick()
+engine.stop()

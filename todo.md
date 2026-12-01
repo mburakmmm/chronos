@@ -452,9 +452,10 @@ Faz 5 geliştirme kapsamı tamamlandı. Sürüm etiketi ve yayın kullanıcı on
 # Phase 7 — Chronos `1.0.0`: stabil sürüm
 
 - [x] Faz 7 çalışma sırasını ve yayın kapılarını [yol haritasına](docs/roadmap.md) yaz.
-- [x] Manuel scheduler için [1.0 Stable API adayını](docs/api.md#proposed-stable-surface-for-10) belirle.
+- [x] Manuel scheduler için [1.0 Stable API kapsamını](docs/api.md#stable-surface-for-10) belirle.
 - [x] API sözleşmesini ayrı Git tüketicisinde `chronos` ve `schedulelib` adlarıyla LLVM/QBE üzerinde çalıştır.
-- [ ] Minimal public API'yi Stable olarak dondur.
+- [x] Manuel scheduler ve çekirdek zaman, tetikleyici, iş, politika ve olay API’sini 1.0 için Stable olarak dondur.
+- [x] Harici tüketicide özel clock/trigger, tipli hata, olay zamanları ve tamamlanmayı temel alan fixed-delay sözleşmelerini doğrula.
 - [ ] Tüm public API contract testlerini tamamla.
 - [ ] README gereksinimlerinin tamamını gerçek ve güncel örneklerle karşıla.
 - [ ] Architecture, API, time semantics, cron, scheduler, jobs, policies, concurrency, persistence, timezones, security, compatibility ve roadmap belgelerini tamamla.
@@ -538,4 +539,4 @@ Kullanıcı onayı gereken sonraki adım:
 
 ## Sıradaki aktif iş
 
-Faz 7 hazırlığı / `0.6.0-dev`. Aday Stable API ve harici paket sözleşme testi eklendi. Sıradaki iş, aday yüzeydeki kalan sözleşme ve örnek kapsamını tamamlamak ve API’yi dondurmak. [Yol haritası](docs/roadmap.md)
+Faz 7 hazırlığı / `0.6.0-dev`. 1.0 çekirdek API sözleşmesi donduruldu. Sıradaki iş, deneysel SQLite/IANA API’lerinin harici tüketici sözleşmesini ve yayın adayı belgelerini tamamlamak. [Yol haritası](docs/roadmap.md)

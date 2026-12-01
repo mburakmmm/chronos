@@ -18,6 +18,7 @@ class Observation:
     last_scheduled_time_ms: int
     last_attempt: int
     event_kinds: list[str]
+    success_event: ChronosEvent | None
 
     def __init__(self) -> None:
         self.calls = 0
@@ -26,6 +27,25 @@ class Observation:
         self.last_scheduled_time_ms = 0
         self.last_attempt = 0
         self.event_kinds = []
+        self.success_event = None
+
+class ApplicationClock:
+    def now_utc(self) -> UtcInstant:
+        return UtcInstant(42)
+
+    def now_monotonic(self) -> MonotonicInstant:
+        return MonotonicInstant(7)
+
+class ApplicationUtcTrigger:
+    def next_fire_after(self, reference: UtcInstant) -> UtcInstant | None:
+        if reference.as_epoch_ms() < 42:
+            return UtcInstant(42)
+        return None
+
+    def next_fire_at_or_after(self, reference: UtcInstant) -> UtcInstant | None:
+        if reference.as_epoch_ms() <= 42:
+            return UtcInstant(42)
+        return None
 
 def observing_handler(observation: Observation) -> (JobContext) -> None:
     def handle(context: JobContext) -> None:
@@ -40,6 +60,8 @@ def observing_handler(observation: Observation) -> (JobContext) -> None:
 def observing_listener(observation: Observation) -> (ChronosEvent) -> None:
     def observe(occurrence: ChronosEvent) -> None:
         observation.event_kinds.append(occurrence.kind)
+        if occurrence.kind == EVENT_SUCCEEDED:
+            observation.success_event = occurrence
 
     return observe
 
@@ -76,6 +98,28 @@ def rejects_stopped_tick(engine: Scheduler) -> bool:
         engine.tick()
     except SchedulerStateError as error:
         return error.state == "stopped"
+    return False
+
+def rejects_extra_listener(engine: Scheduler, listener: (ChronosEvent) -> None) -> bool:
+    try:
+        engine.add_listener(listener)
+    except EventListenerLimitError as error:
+        return error.limit == 1
+    return False
+
+def reports_invalid_cron_field() -> bool:
+    try:
+        parse("99 * * * *")
+    except CronParseError as error:
+        return error.field_name == "minute" and error.token == "99"
+    return False
+
+def reports_cron_horizon() -> bool:
+    schedule: CronSchedule = parse("0 0 31 2 *")
+    try:
+        schedule.next_fire_after(UtcInstant(0))
+    except CronSearchLimitError:
+        return True
     return False
 
 nox.test.assert_eq_int(MIN_MS, 0, "minimum millisecond bound")
@@ -126,6 +170,8 @@ fixed_delay: FixedDelay = FixedDelay(Duration(25))
 nox.test.assert_eq_int(fixed_delay.next_after_completion(MonotonicInstant(700)).as_ms(), 725, "fixed-delay completion contract")
 
 schedule: CronSchedule = parse("*/15 * * * *")
+nox.test.assert_true(reports_invalid_cron_field(), "parse error exposes typed field details")
+nox.test.assert_true(reports_cron_horizon(), "valid grammar with no occurrence raises a search error")
 nox.test.assert_eq_int(schedule.next_fire_at_or_after(UtcInstant(0)).as_epoch_ms(), 0, "cron inclusive contract")
 nox.test.assert_eq_int(schedule.next_fire_after(UtcInstant(0)).as_epoch_ms(), 900000, "cron exclusive contract")
 nox.test.assert_true(schedule.matches(UtcInstant(900000)), "cron match contract")
@@ -180,6 +226,7 @@ nox.test.assert_eq_str(event_kinds[13], "scheduler-stopped", "scheduler stopped 
 
 engine: Scheduler = Scheduler(source_clock, 8, 1)
 engine.add_listener(observing_listener(observation))
+nox.test.assert_true(rejects_extra_listener(engine, observing_listener(observation)), "listener capacity is a typed error")
 engine.add(jobs[0])
 engine.add(jobs[1])
 engine.add(jobs[2])
@@ -206,6 +253,18 @@ nox.test.assert_eq_str(observation.last_job_id, "api.utc", "handler job context 
 nox.test.assert_eq_str(observation.last_time_domain, "utc", "handler time-domain contract")
 nox.test.assert_eq_int(observation.last_scheduled_time_ms, 1000, "handler scheduled-time contract")
 nox.test.assert_eq_int(observation.last_attempt, 1, "handler attempt contract")
+nox.test.assert_true(jobs[0].last_completion_utc_ms == 1000, "job exposes the latest UTC completion")
+successful: ChronosEvent | None = observation.success_event
+nox.test.assert_true(successful is not None, "listener receives a success event")
+if successful is not None:
+    nox.test.assert_true(successful.has_scheduled_time, "success event carries a schedule")
+    nox.test.assert_eq_int(successful.scheduled_time_ms, 1000, "event planned timestamp")
+    nox.test.assert_eq_int(successful.actual_start_utc_ms, 1000, "event UTC start")
+    nox.test.assert_eq_int(successful.actual_end_utc_ms, 1000, "event UTC end")
+    nox.test.assert_eq_int(successful.actual_start_monotonic_ms, 510, "event monotonic start")
+    nox.test.assert_eq_int(successful.actual_end_monotonic_ms, 510, "event monotonic end")
+    nox.test.assert_eq_int(successful.duration_ms, 0, "event duration is monotonic elapsed time")
+    nox.test.assert_eq_str(successful.error_category, "", "success contains no error details")
 nox.test.assert_true(engine.is_completed("api.utc"), "scheduler completion contract")
 nox.test.assert_eq_int(engine.listener_count(), 1, "listener count contract")
 nox.test.assert_eq_int(engine.listener_failure_count(), 0, "listener failure contract")
@@ -217,3 +276,12 @@ engine.stop()
 nox.test.assert_eq_str(engine.state(), "stopped", "scheduler stop contract")
 nox.test.assert_true(rejects_stopped_tick(engine), "terminal stop rejects a later tick")
 nox.test.assert_true(EVENT_SCHEDULER_STOPPED in observation.event_kinds, "stopped event delivery contract")
+
+custom_engine: Scheduler = Scheduler(ApplicationClock(), 1)
+custom_job: Job = make_utc_job("api.custom", "Custom trigger", ApplicationUtcTrigger(), handler, True, UtcInstant(42), [])
+custom_engine.add(custom_job)
+custom_engine.start()
+nox.test.assert_eq_int(custom_engine.tick().succeeded, 1, "application clock and structural trigger work at the inclusive boundary")
+nox.test.assert_eq_int(observation.last_scheduled_time_ms, 42, "custom trigger deadline reaches caller")
+nox.test.assert_eq_int(custom_engine.tick().dispatched(), 0, "custom exclusive trigger completes without replay")
+custom_engine.stop()

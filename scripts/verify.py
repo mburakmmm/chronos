@@ -112,8 +112,8 @@ def main() -> int:
     example_sources = sources("examples", "*.nox")
     if len(test_sources) != 21:
         raise RuntimeError(f"expected 21 test programs, found {len(test_sources)}")
-    if len(example_sources) != 16:
-        raise RuntimeError(f"expected 16 examples, found {len(example_sources)}")
+    if len(example_sources) != 17:
+        raise RuntimeError(f"expected 17 examples, found {len(example_sources)}")
 
     aggregate = run([NOXC, "test", "tests"])
     if "21 passed, 0 failed" not in aggregate:

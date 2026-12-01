@@ -4,6 +4,10 @@ Status: `0.6.0-dev` development snapshot and earlier releases.
 
 Chronos follows Semantic Versioning. The `v0.5.0` tag is a source release. The `0.1.0-dev` through `0.4.0-dev` boundaries below are development snapshots.
 
+## Preparing for 1.0
+
+Use the [frozen 1.0 core surface](api.md#stable-surface-for-10) for new consumers. The three common job factories accept optional policies, and the existing `_with_policies` factories remain available as Experimental compatibility entry points. Optional persistence and IANA APIs retain their Experimental status. Published 1.x versions will maintain the documented Stable contract across minor and patch releases.
+
 ## Entering `0.6.0-dev`
 
 Use Nox 2.2.126. Source checkouts import through `chronos.*`. Git consumers can keep `chronos` or use the alias selected in their manifest. All three common job factories now accept an optional trailing `JobPolicies` argument. Existing calls and `_with_policies` variants still work. Code inspecting job completion should check `last_completion_utc_ms is not None` in place of `has_last_completion`. [Integration manifests](integrations.md)

@@ -23,7 +23,7 @@ The Phase 5 source release used Nox 2.1.111. Its [cross-platform run](https://gi
 |---|---:|---:|
 | Deterministic test programs | 21 passed | 21 passed |
 | Public API contract | passed | passed |
-| Executable examples | 16 passed | 16 passed |
+| Executable examples | 17 passed | 17 passed |
 | Shutdown regression | passed | passed |
 | Task-local sleep probe | `fast sleeper` | `fast sleeper` |
 | Class-valued command channel and bounded worker stop | output `7` | output `7` |

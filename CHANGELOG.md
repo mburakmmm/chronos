@@ -6,6 +6,7 @@ The project uses Semantic Versioning, including explicit documentation of breaki
 
 ## Unreleased
 
+- Freeze the documented manual scheduler API for Chronos 1.0. Extend the external consumer contract to cover structural clocks and triggers, event timestamps, typed cron/listener errors and fixed-delay completion anchoring.
 - Isolate timezone-provider exceptions to the affected persistent watch and report fixed error messages. Later watched jobs remain eligible to run.
 - Pin Nox 2.2.126. Verify canonical and renamed Chronos Git dependencies alongside the locked framework integrations.
 - Let the common job factories accept an optional policy and retain the existing policy-specific entry points. Represent a job's last completion as an optional UTC millisecond value. Enforce the persistent scheduler export list.

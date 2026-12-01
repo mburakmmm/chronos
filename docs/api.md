@@ -1,21 +1,21 @@
 # Chronos public API
 
-Status: curated experimental surface (`0.6.0-dev`).
+Status: core API frozen for Chronos 1.0. The current package version is `0.6.0-dev`.
 
 This document is the authoritative Chronos API allowlist. Nox 2.2.126 supports opt-in `__all__` enforcement, used by `handler_registry` and `persistent_scheduler`. Other internal imports may still be reachable. Applications pinned to an earlier development commit should follow the [migration guide](migration-guide.md).
 
 ## Stability labels
 
-- **Stable:** compatibility is preserved according to SemVer once the 1.0 contract is adopted. The current development version has no Stable names.
+- **Stable:** the frozen 1.0 surface below. From 1.0 onward, incompatible changes to its documented signatures or guarantees require a major release.
 - **Experimental:** supported and tested for the current `0.x` development line, but may change with an explicitly documented `0.x` migration.
 - **Deprecated:** still supported temporarily, with a documented replacement and removal target. There are no Deprecated names today.
-- **Internal:** implementation detail with no compatibility promise. This includes every name not explicitly listed as Experimental below, every leading-underscore name, mutable implementation storage, and everything under `proofs/` and `benchmarks/`.
+- **Internal:** implementation detail with no compatibility promise. This includes names outside the supported surface, leading-underscore helpers, mutable implementation storage, and everything under `proofs/` and `benchmarks/`.
 
 Methods and fields are supported only when their contract is explicitly described in this document. Constructors for factory-created/result/event types are Internal unless the constructor is explicitly documented.
 
 ## Supported surface
 
-| Module | Experimental names |
+| Module | Supported names |
 |---|---|
 | `errors` | `ChronosError`, `InvalidDurationError`, `TimeRangeError`, `CronParseError`, `CronSearchLimitError`, `InvalidJobError`, `DuplicateJobError`, `JobNotFoundError`, `SchedulerStateError`, `InvalidEventError`, `EventListenerLimitError`, `InvalidPolicyError`, `StoreError`, `InvalidStoredJobError`, `StoreConflictError`, `StoreCorruptionError`, `UnsupportedStoreVersionError`, `UnknownHandlerError` |
 | `time` | `MIN_MS`, `MAX_MS`, `UtcInstant`, `MonotonicInstant`, `Duration`, `add_duration`, `subtract_duration`, `add_monotonic_duration`, `elapsed_between`, `multiply_duration`, `require_positive_interval` |
@@ -42,11 +42,11 @@ The following previously tempting entry points are explicitly **Internal**: `Inv
 
 Persistence schema/format constants, store validation/copy helpers and the direct `StoredJobDefinition` constructor are Internal.
 
-## Proposed stable surface for 1.0
+## Stable surface for 1.0
 
-The candidate covers the manually driven, in-process scheduler. Each entry refers to its documented constructors, methods, fields and observable behavior below.
+The frozen surface covers the manually driven, in-process scheduler. Each entry refers to its documented constructors, methods, fields and observable behavior below.
 
-| Area | Candidate names |
+| Area | Stable names |
 |---|---|
 | Clock and time | `Clock`, `FakeClock`, `SystemClock`, `UtcInstant`, `MonotonicInstant`, `Duration`, `MIN_MS`, `MAX_MS`, `add_duration`, `subtract_duration`, `add_monotonic_duration`, `elapsed_between`, `multiply_duration`, `require_positive_interval` |
 | Triggers and cron | `UtcTrigger`, `MonotonicTrigger`, `OnceTrigger`, `DelayTrigger`, `FixedRateTrigger`, `FixedDelay`, `CronSchedule`, `CronTrigger`, `parse` |
@@ -54,9 +54,9 @@ The candidate covers the manually driven, in-process scheduler. Each entry refer
 | Scheduler and observability | `Scheduler`, `TickResult`, `ChronosEvent` and the documented `EVENT_*` constants |
 | Core error types | `ChronosError`, `InvalidDurationError`, `TimeRangeError`, `CronParseError`, `CronSearchLimitError`, `InvalidJobError`, `DuplicateJobError`, `JobNotFoundError`, `SchedulerStateError`, `InvalidPolicyError`, `InvalidEventError`, `EventListenerLimitError` |
 
-The candidate keeps the optional persistence and timezone APIs, framework examples, and compatibility factory variants in the experimental surface for separate review. The list above is a review candidate. Use the current allowlist and stability labels when consuming the development branch. [Release roadmap](roadmap.md)
+Supported names outside this table remain Experimental. This includes optional persistence and timezone APIs, framework examples, and the compatibility `_with_policies` factories. The 1.0 release still requires the remaining verification and release gates. [Release roadmap](roadmap.md)
 
-## `chronos.errors` — Experimental
+## `chronos.errors`
 
 ### `ChronosError`
 
@@ -96,7 +96,7 @@ Callers should branch on the exception class, not message text.
 - `UnsupportedStoreVersionError`: persisted `component` has `found_version` rather than `supported_version`.
 - `UnknownHandlerError`: the application registry lacks the stored handler key. The message is fixed. The `handler_key` field is untrusted diagnostic data.
 
-## `chronos.time` — Experimental
+## `chronos.time`
 
 ### `UtcInstant(epoch_ms)`
 
@@ -123,7 +123,7 @@ All operations reject invalid input or overflow before Nox's wrapping integer ar
 
 `MIN_MS` (`0`) and `MAX_MS` expose the supported UTC/duration millisecond bounds.
 
-## `chronos.clock` — Experimental
+## `chronos.clock`
 
 ### `Clock`
 
@@ -144,7 +144,7 @@ Failed `advance` operations leave both values unchanged.
 
 `chronos.clock` is pure and type-checks in Nox's freestanding profile.
 
-## `chronos.system_clock` — Experimental
+## `chronos.system_clock`
 
 ### `SystemClock`
 
@@ -155,7 +155,7 @@ Production `Clock` implementation:
 
 This module requires Nox's hosted `clock` capability and is unavailable in the freestanding profile.
 
-## `chronos.trigger` — Experimental
+## `chronos.trigger`
 
 Calendar and elapsed-time triggers use distinct protocols so UTC and monotonic values cannot be mixed.
 
@@ -185,7 +185,7 @@ Produces monotonic occurrences anchored to the original start. The interval must
 
 Stores a positive fixed-delay configuration. `next_after_completion(completed_at)` returns completion plus delay. Scheduler state owns the completion timestamp; fixed-delay is not treated as fixed-rate recurrence.
 
-## `chronos.cron` — Experimental
+## `chronos.cron`
 
 ### `parse(expression) -> CronSchedule`
 
@@ -205,7 +205,7 @@ Parsing normalizes allowed values to sorted unique values. Whether a field was w
 
 Adapts an already parsed `CronSchedule` to the optional-return `UtcTrigger` protocol without parsing the expression again. Search-limit and time-range failures remain explicit exceptions.
 
-## `chronos.job` — Experimental
+## `chronos.job`
 
 ### Job construction
 
@@ -236,7 +236,7 @@ Chronos retains only the latest fixed status, bounded safe error category, compl
 
 Calling the wrong-domain method raises `InvalidJobError`.
 
-`make_fixed_delay_job` stores a `FixedDelay` configuration and calculates its first monotonic deadline from `registered_at`. Only fixed-delay jobs support `next_monotonic_after_completion`; the manual scheduler calls it after both successful and failed handlers.
+`make_fixed_delay_job` stores a `FixedDelay` configuration. Its first deadline is the registration timestamp plus the delay. Recurrence starts the delay from the terminal monotonic completion. [Runnable fixed-delay example](../examples/fixed_delay.nox)
 
 ## `chronos.store` — Experimental contract only
 
@@ -318,7 +318,7 @@ Removal does not interrupt a handler. The standalone registry permits ID reuse a
 
 `InlineExecutor` and `ExecutionOutcome` are not extension points in `0.4.0`. The scheduler invokes trusted handlers synchronously, contains handler exceptions as the safe category `handler-error`, and makes no timeout-enforcement claim. A future executor interface requires a separately verified public design.
 
-## `chronos.events` — Experimental
+## `chronos.events`
 
 ### `ChronosEvent`
 
@@ -342,7 +342,7 @@ Stores zero through the internal limit of 64 synchronous listeners. It retains n
 
 See `docs/events.md` for field semantics, ordering, reentrancy, retention, and security boundaries.
 
-## `chronos.policy` — Experimental
+## `chronos.policy`
 
 This configuration/calculation surface remains pure. `JobPolicies(misfire, overlap, retry)` bundles the three factory-created policies. Construct individual policies with the named factory functions; direct `MisfirePolicy`, `OverlapPolicy`, and `RetryPolicy` constructors and raw kind/bound constants are Internal. Explicit job factories accept the bundle; scheduler dispatch implements skip/fire-once/catch-up, forbid/queue-one, no-retry, fixed retry, and exponential retry under documented combination limits.
 
@@ -373,7 +373,7 @@ Grace uses milliseconds and an inclusive boundary. Per-job catch-up dispatch is 
 
 Attempts include the initial execution and are capped by `MAX_RETRY_ATTEMPTS` (64). Exponential delay saturates at the configured maximum without integer overflow. See `docs/policies.md` for exact semantics and current non-integration limits.
 
-## `chronos.scheduler` — Experimental
+## `chronos.scheduler`
 
 ### `Scheduler(clock, max_jobs, max_listeners=16)`
 
@@ -397,7 +397,7 @@ Creates an application-owned manual scheduler with injected `Clock`, bounded `Jo
 
 `stop()` is terminal and idempotent. With no active callback it stops immediately. From an active inline handler it marks the scheduler as stopping, lets that handler return, then stops without starting remaining snapshot, retry, or queued-overlap work. There is no force-cancel, restart, background join, or execution-timeout API in the manual scheduler.
 
-Exact registration boundaries are inclusive; recurring calculation is exclusive. UTC eligibility uses wall time, while delay/interval eligibility and fixed-delay completion use monotonic time. Due work is ordered UTC-domain first, then monotonic-domain; within a domain it uses planned time then lexical job ID. See `docs/scheduler.md` for lifecycle, mutation, shutdown, and provisional missed-run behavior.
+Exact registration boundaries are inclusive. Recurring calculation is exclusive. UTC eligibility uses wall time, while elapsed deadlines and fixed-delay completion use monotonic time. Due work is ordered by domain (UTC first), planned time, and lexical job ID. See [scheduler lifecycle and misfires](scheduler.md).
 
 ## Supported consumer imports
 

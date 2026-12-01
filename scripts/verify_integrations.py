@@ -114,6 +114,7 @@ def verify_consumer(workspace: Path, alias: str, package: Path, revision: str) -
     cases = (
         ("examples/poll.nox", "main.nox", "before 0\nran notify.once scheduled 1250\nafter 1 True"),
         ("examples/cron_utc.nox", "cron_demo.nox", "2024-01-01 09:00:00 UTC\n2024-02-29 00:00:00 UTC"),
+        ("examples/fixed_delay.nox", "fixed_delay_demo.nox", "cleanup 540\nnext monotonic deadline 590\nearly dispatches 0\ncleanup 590"),
         ("tests/api_contract_test.nox", "api_contract.nox", ""),
     )
     for source, filename, _ in cases:
