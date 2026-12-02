@@ -15,7 +15,7 @@ Last verified locally: 2026-12-02
 | Default profile | hosted | core, scheduler, examples, and `SystemClock` verified |
 | Freestanding profile | no clock capability | 22 clock-independent modules type-checked on LLVM and QBE |
 
-The source candidate `b77f05c` passed all six CI jobs on Nox 2.2.126, including the fetched SQLite/IANA contract. The Phase 5 source release used Nox 2.1.111. [Candidate CI](https://github.com/mburakmmm/chronos/actions/runs/46927987029) · [Phase 5 CI](https://github.com/mburakmmm/chronos/actions/runs/45267286106)
+The `v1.0.0` release commit `2e90c87` passed all six CI jobs on Nox 2.2.126, including the fetched SQLite/IANA contract. The Phase 5 source release used Nox 2.1.111. [1.0.0 release CI](https://github.com/mburakmmm/chronos/actions/runs/46946050875) · [Phase 5 CI](https://github.com/mburakmmm/chronos/actions/runs/45267286106)
 
 ## Backend matrix
 

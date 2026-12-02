@@ -465,7 +465,7 @@ Faz 5 geliştirme kapsamı tamamlandı. Sürüm etiketi ve yayın kullanıcı on
 - [x] Bilinen platform, çalışma zamanı ve davranış sınırlarını yayın notunda listele.
 - [x] [1.0 yayın notu taslağına](docs/release-1.0.0.md) destek kapsamını, geçiş adımlarını ve bilinen sınırları yaz.
 - [x] `1.0.0` GitHub kaynak yayını için kullanıcı onayını al.
-- [ ] Nihai `1.0.0` commit’inin CI matrisini doğrula, `v1.0.0` etiketini ve GitHub Release’i yayınla, etiket üzerinden Nox kurulumunu çalıştır.
+- [x] Nihai `1.0.0` commit’i `2e90c87` için altı CI işi geçti. `v1.0.0` kaynak sürümü yayımlandı. Etiket üzerinden `noxc fetch` ve örnek çalıştırma iki alias ve iki backend ile doğrulandı. [CI](https://github.com/mburakmmm/chronos/actions/runs/46946050875) · [GitHub Release](https://github.com/mburakmmm/chronos/releases/tag/v1.0.0)
 
 ### `1.0.0` çıkış kapısı
 
@@ -541,4 +541,4 @@ Kullanıcı onayı gereken sonraki adım:
 
 ## Sıradaki aktif iş
 
-Faz 7 / `1.0.0`. Kullanıcı yayın onayını verdi. Nihai commit’in CI matrisi, GitHub kaynak yayını ve etiket üzerinden Nox kurulum doğrulaması sırada. [Yayın notu ve doğrulama](docs/release-1.0.0.md)
+Faz 7, `v1.0.0` kaynak sürümünün yayımlanması ve etiket üzerinden Nox kurulumunun doğrulanmasıyla tamamlandı. [Yayın notu ve doğrulama](docs/release-1.0.0.md)

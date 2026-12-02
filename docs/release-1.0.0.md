@@ -16,9 +16,9 @@ Use Nox 2.2.126 and update source imports to `chronos.*`, or use your dependency
 
 The source candidate `b77f05c` passed clean local verification on macOS arm64 with Nox 2.2.126. LLVM and QBE each passed 21 test programs, 17 examples and 16 runtime proofs. Both backends type-checked 22 freestanding modules and 3 benchmarks. The fetched package, Nyx/Aether integrations, SQLite restart and credential isolation, and IANA generator checks also passed. [Compatibility matrix](compatibility.md)
 
-The GitHub installation path was checked separately. In the README dependency entry, set `ref` to `b77f05cfb962106fce8bc18ca8670bdd8372b4df`, run `noxc fetch` and confirm that `nox.lock` resolves to that commit. Copy `examples/poll.nox` to the consuming project's `main.nox` and run `noxc run --backend llvm main.nox` and `noxc run --backend qbe main.nox`. Both the `chronos` alias and the `schedulelib` alias, with matching imports, ran the example on both backends. [Installation instructions](../README.md#quick-start)
+The GitHub installation path was checked against `v1.0.0`. With the README dependency entry, `noxc fetch` wrote `2e90c87f83b90c4ecd34cb8b7da1fbf3b7e15212` to `nox.lock`. Copy `examples/poll.nox` to the consuming project's `main.nox` and run `noxc run --backend llvm main.nox` and `noxc run --backend qbe main.nox`. Both the `chronos` alias and the `schedulelib` alias, with matching imports, ran the example on both backends. [Installation instructions](../README.md#quick-start)
 
-All six CI jobs passed for `b77f05c` on 2026-12-02. The four platform jobs ran LLVM and QBE on Linux x64 and arm64, macOS arm64 and Windows x64. The other jobs verified framework integrations and the optional SQLite/IANA paths. The hosted SQLite job requires a system SQLite library. [Candidate CI run](https://github.com/mburakmmm/chronos/actions/runs/46927987029)
+All six CI jobs passed for the release commit `2e90c87` on 2026-12-02. The four platform jobs ran LLVM and QBE on Linux x64 and arm64, macOS arm64 and Windows x64. The other jobs verified framework integrations and the optional SQLite/IANA paths. The hosted SQLite job requires a system SQLite library. [Release CI run](https://github.com/mburakmmm/chronos/actions/runs/46946050875) · [GitHub Release](https://github.com/mburakmmm/chronos/releases/tag/v1.0.0)
 
 ```sh
 noxc test tests

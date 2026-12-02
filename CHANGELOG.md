@@ -4,7 +4,7 @@ All notable changes to Chronos will be documented in this file.
 
 The project uses Semantic Versioning, including explicit documentation of breaking changes during the `0.x` series.
 
-## 1.0.0
+## 1.0.0 — 2026-12-02
 
 - Freeze the documented manual scheduler API for Chronos 1.0. Extend the external consumer contract to cover structural clocks and triggers, event timestamps, typed cron/listener errors and fixed-delay completion anchoring.
 - Isolate timezone-provider exceptions to the affected persistent watch and report fixed error messages. Later watched jobs remain eligible to run.
