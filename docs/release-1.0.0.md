@@ -1,6 +1,6 @@
 # Chronos 1.0.0 release notes draft
 
-The source candidate manifest is `1.0.0-rc.1`. Public release requires maintainer approval and the candidate's cross-platform verification record. [Release roadmap](roadmap.md)
+The verified source candidate is `1.0.0-rc.1`. Public release awaits maintainer approval. [Release roadmap](roadmap.md)
 
 ## What's included
 
@@ -14,13 +14,19 @@ Use Nox 2.2.126 and update source imports to `chronos.*`, or use your dependency
 
 ## Verification
 
-The verification target is Nox 2.2.126 with LLVM and QBE on Linux x64 and arm64, macOS arm64 and Windows x64. The hosted SQLite job requires a system SQLite library. Freestanding verification covers type-checking the clock-independent modules. Record the final candidate commit and CI run before publication. [Compatibility matrix](compatibility.md)
+The source candidate `b77f05c` passed clean local verification on macOS arm64 with Nox 2.2.126. LLVM and QBE each passed 21 test programs, 17 examples and 16 runtime proofs. Both backends type-checked 22 freestanding modules and 3 benchmarks. The fetched package, Nyx/Aether integrations, SQLite restart and credential isolation, and IANA generator checks also passed. [Compatibility matrix](compatibility.md)
+
+The GitHub installation path was checked separately. In the README dependency entry, set `ref` to `b77f05cfb962106fce8bc18ca8670bdd8372b4df`, run `noxc fetch` and confirm that `nox.lock` resolves to that commit. Copy `examples/poll.nox` to the consuming project's `main.nox` and run `noxc run --backend llvm main.nox` and `noxc run --backend qbe main.nox`. Both the `chronos` alias and the `schedulelib` alias, with matching imports, ran the example on both backends. [Installation instructions](../README.md#quick-start)
+
+All six CI jobs passed for `b77f05c` on 2026-12-02. The four platform jobs ran LLVM and QBE on Linux x64 and arm64, macOS arm64 and Windows x64. The other jobs verified framework integrations and the optional SQLite/IANA paths. The hosted SQLite job requires a system SQLite library. [Candidate CI run](https://github.com/mburakmmm/chronos/actions/runs/46927987029)
 
 ```sh
+noxc test tests
 python3 scripts/verify.py
 python3 scripts/verify_integrations.py
 python3 scripts/verify_persistence.py
 python3 scripts/verify_integrations.py --persistence-consumer
+python3 -B scripts/test_timezone_generator.py
 ```
 
 ## Known limits

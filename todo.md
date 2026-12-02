@@ -460,15 +460,15 @@ Faz 5 geliştirme kapsamı tamamlandı. Sürüm etiketi ve yayın kullanıcı on
 - [x] README gereksinimlerini doğrulanabilir one-shot, interval ve UTC cron örnekleriyle karşıla. Callback, DST ve süreç kapanışı sınırlarını yaz.
 - [x] Mimari, API ve işletim belgelerini 1.0 çekirdek kapsamı ve deneysel uzantılarla eşleştir.
 - [x] Manifesti, `CHANGELOG.md` dosyasını ve geçiş rehberini `1.0.0-rc.1` adayıyla eşleştir.
-- [ ] Tüm desteklenen OS/backend kombinasyonlarını temiz ortamda tekrar test et.
-- [ ] Güvenlik, resource bound, shutdown ve secret leakage incelemesini tamamla.
+- [x] Temiz aday commit’i `b77f05c` ile Linux x64/arm64, macOS arm64 ve Windows x64 üzerinde LLVM/QBE doğrulamasını tamamla. Altı CI işi geçti. [Aday CI koşusu](https://github.com/mburakmmm/chronos/actions/runs/46927987029)
+- [x] [Güvenlik incelemesini](docs/security.md#10-release-candidate-review) tamamla. Temiz `b77f05c` kopyasında kaynak sınırı, kapanış ve sentetik kimlik bilgisi izolasyonunu LLVM/QBE ile doğrula.
 - [x] Bilinen platform, çalışma zamanı ve davranış sınırlarını yayın notunda listele.
 - [x] [1.0 yayın notu taslağına](docs/release-1.0.0.md) destek kapsamını, geçiş adımlarını ve bilinen sınırları yaz.
 - [ ] Kullanıcı açık onayı olmadan tag, package registry yayını veya release oluşturma.
 
 ### `1.0.0` çıkış kapısı
 
-- [ ] İlan edilen tüm davranışlar tekrarlanabilir komutlarla doğrulanmış olsun.
+- [x] Desteklenen davranışları temiz yerel ortam ve CI’da doğrula. Komutları ve sabitlenmiş GitHub paket kurulumunu [yayın doğrulamasına](docs/release-1.0.0.md#verification) kaydet.
 - [x] Destek kapsamı dışında kalan platform ve özellikleri yayın notunda listele.
 - [x] 1.0 Stable yüzeyi için SemVer taahhüdünü ve geçiş politikasını kaydet.
 - [ ] Yayın için kullanıcı onayı alınmış olsun.
@@ -540,4 +540,4 @@ Kullanıcı onayı gereken sonraki adım:
 
 ## Sıradaki aktif iş
 
-Faz 7 / `1.0.0-rc.1`. Çekirdek API, deneysel SQLite/IANA tüketici doğrulaması ve yayın adayı belgeleri hazır. Sıradaki adım, aday commit’ini temiz ortam ve CI kanıtıyla kapatmak. [Yol haritası](docs/roadmap.md)
+Faz 7 / `1.0.0-rc.1`. Aday commit’in temiz ortam doğrulaması, CI matrisi ve güvenlik incelemesi tamamlandı. `1.0.0` yayını kullanıcı onayını bekliyor. [Yayın notu ve doğrulama](docs/release-1.0.0.md)

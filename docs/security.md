@@ -115,7 +115,7 @@ Retries cannot make side effects exactly once. Applications must make side-effec
 - A trusted handler, listener, clock, or custom trigger can read process secrets, perform I/O, mutate external state, consume CPU/memory, or block forever. Chronos does not sandbox application code.
 - Inline execution means handler and synchronous listener latency delays the owning poll/request path. Nox cooperative cancellation cannot enforce a timeout for non-awaiting work.
 - A caller can repeatedly invoke `tick()` and therefore repeatedly spend the documented finite work budget. Rate limiting the external polling boundary belongs to the application.
-- Public `0.x` values are ordinary mutable Nox objects. Applications must not mutate internal fields or share a scheduler across workers/threads as if it were synchronized.
+- Public values are ordinary mutable Nox objects. Applications must leave internal fields alone and keep each scheduler on its owning thread.
 - Job IDs, handler keys, serialized configuration, printable cron diagnostic tokens, and event timing are observable to application code. Do not put credentials or private payloads in identifiers, expressions, names, metadata, or store records.
 - In-memory operation provides no crash durability, delivery guarantee, cross-process coordination, or exactly-once side effects. Side-effecting handlers require application-level idempotency.
 
