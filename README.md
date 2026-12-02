@@ -6,13 +6,15 @@
   <a href="https://github.com/mburakmmm/chronos/actions/workflows/ci.yml"><img src="https://github.com/mburakmmm/chronos/actions/workflows/ci.yml/badge.svg" alt="Cross-platform CI"></a>
   <a href="https://github.com/mburakmmm/nox-lang/releases/tag/v2.2.126"><img src="https://img.shields.io/badge/Nox-2.2.126-0e7490" alt="Nox 2.2.126"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-f59e0b" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/status-experimental-64748b" alt="Experimental status">
+  <img src="https://img.shields.io/badge/status-release%20candidate-64748b" alt="Release candidate">
 </p>
 
 Chronos is a Nox-native library for deterministic UTC scheduling, monotonic timers, five-field cron expressions, and bounded in-process job execution. It is designed for scripts, CLIs, services, and application-owned workers without requiring a database, daemon, web framework, or cloud service.
 
 > [!IMPORTANT]
-> Chronos 0.5.0 is a source release with an experimental API. Use a source checkout and review the migration guide before updating.
+> This branch is preparing Chronos 1.0.0-rc.1. The [migration guide](docs/migration-guide.md) covers upgrades from the v0.5.0 source release.
+
+Distributed workflows, operating-system cron replacement, and remote task queues are outside Chronos's scope.
 
 ## Why Chronos
 
@@ -110,25 +112,25 @@ noxc run examples/exponential_retry.nox
 
 ## Execution model
 
-Chronos separates scheduling decisions from handler execution. Triggers are pure and never sleep, spawn tasks, or perform I/O. The scheduler is explicitly owned by the application:
+Chronos separates scheduling decisions from handler execution. Built-in triggers perform pure calculations. The application owns the scheduler:
 
 1. Register jobs and start the scheduler.
 2. Call `tick()` from the application's loop or worker.
 3. Chronos evaluates a finite due snapshot and invokes trusted handlers inline.
 4. Call `stop()` to enter terminal drain-current shutdown.
 
-An active handler is allowed to return; shutdown starts no later due, catch-up, retry, or queued-overlap callback. Nox task cancellation is cooperative, so Chronos does not advertise forceful callback interruption or enforceable in-process execution timeouts.
+An active handler is allowed to return. Shutdown prevents later due, catch-up, retry, and queued-overlap callbacks from starting. A handler exception becomes a bounded `handler-error` outcome and the scheduler applies the job's configured retry policy. Raw exception messages are omitted from scheduler events. Background execution is deferred, and Nox task cancellation is cooperative.
 
 ## Time and policy defaults
 
-- Core calendar and cron scheduling uses UTC. The optional persistent scheduler can resolve explicitly named IANA zones with an application-generated ruleset. [IANA provider and DST policies](docs/timezone-design.md)
+- Core calendar and cron scheduling uses UTC. The optional persistent scheduler can resolve explicitly named IANA zones with an application-generated ruleset. For daylight-saving transitions, callers select how to handle repeated times. Nonexistent local times are skipped. [IANA provider and DST policies](docs/timezone-design.md)
 - Cron uses `minute hour day-of-month month day-of-week` with Sunday `0`.
 - Restricted day-of-month and day-of-week fields use traditional OR semantics.
 - Recurring next-fire calculation is strictly after the reference.
 - Default misfire behavior fires one late occurrence with maximum grace.
 - Default overlap behavior forbids a second instance.
 - Default retry behavior performs no retry.
-- Jobs registered with the manual scheduler live in memory. The optional SQLite store persists definitions for explicit application-driven recovery.
+- Jobs registered with the manual scheduler live in memory and are lost at process exit. The optional SQLite store persists definitions for explicit application-driven recovery.
 - Side-effecting handlers should be idempotent; exactly-once execution is not provided.
 
 ## Verification

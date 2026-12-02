@@ -1,6 +1,6 @@
 # Concurrency and execution model
 
-Status: Phase 3 execution and shutdown decision; reverified with Nox 2.1.111.
+Status: application-driven execution contract for Chronos 1.0. Current verification uses Nox 2.2.126.
 
 ## Portable baseline
 

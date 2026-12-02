@@ -1,6 +1,6 @@
 # Chronos 1.0.0 release notes draft
 
-The development manifest is `0.6.0-dev`. The 1.0 release remains pending until the release candidate passes verification and the maintainer approves publication. [Release roadmap](roadmap.md)
+The source candidate manifest is `1.0.0-rc.1`. Public release requires maintainer approval and the candidate's cross-platform verification record. [Release roadmap](roadmap.md)
 
 ## What's included
 
@@ -14,7 +14,7 @@ Use Nox 2.2.126 and update source imports to `chronos.*`, or use your dependency
 
 ## Verification
 
-The verification target is Nox 2.2.126 on Linux x64 and arm64, macOS arm64 and Windows x64. The hosted SQLite job requires a system SQLite library. Freestanding verification covers type-checking the clock-independent modules. Record the final candidate commit and cross-platform CI run before publication. [Compatibility matrix](compatibility.md)
+The verification target is Nox 2.2.126 with LLVM and QBE on Linux x64 and arm64, macOS arm64 and Windows x64. The hosted SQLite job requires a system SQLite library. Freestanding verification covers type-checking the clock-independent modules. Record the final candidate commit and CI run before publication. [Compatibility matrix](compatibility.md)
 
 ```sh
 python3 scripts/verify.py
@@ -29,4 +29,4 @@ python3 scripts/verify_integrations.py --persistence-consumer
 - Core calendar triggers operate on nonnegative UTC epoch milliseconds. IANA cron requires an explicit provider and has bounded coverage. The clock and calendar model gives no leap-second guarantee.
 - SQLite dispatch is single-owner. The cursor commits before the callback starts, and a process interruption between those actions can lose the invocation. Stored outcomes use a separate commit. The verified restart model applies to process exits.
 - There is no built-in background worker, shared-store dispatch, distributed coordination, persistent monotonic scheduling or exactly-once side effect guarantee.
-- Platform and Nox support follows the verified matrix. Nox-specific language and runtime observations have their own ledger. [Compatibility matrix](compatibility.md) · [Nox limitations](../NOX_LIMITATIONS.md)
+- macOS x64, Windows arm64, and other platforms outside the matrix remain unverified. Hosted SQLite execution is verified separately on Linux x64 and macOS arm64. Nox-specific language and runtime observations have their own ledger. [Compatibility matrix](compatibility.md) · [Nox limitations](../NOX_LIMITATIONS.md)

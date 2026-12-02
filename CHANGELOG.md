@@ -4,13 +4,14 @@ All notable changes to Chronos will be documented in this file.
 
 The project uses Semantic Versioning, including explicit documentation of breaking changes during the `0.x` series.
 
-## Unreleased
+## 1.0.0-rc.1 — source candidate
 
 - Freeze the documented manual scheduler API for Chronos 1.0. Extend the external consumer contract to cover structural clocks and triggers, event timestamps, typed cron/listener errors and fixed-delay completion anchoring.
 - Isolate timezone-provider exceptions to the affected persistent watch and report fixed error messages. Later watched jobs remain eligible to run.
 - Pin Nox 2.2.126. Verify canonical and renamed Chronos Git dependencies alongside the locked framework integrations.
 - Let the common job factories accept an optional policy and retain the existing policy-specific entry points. Represent a job's last completion as an optional UTC millisecond value. Enforce the persistent scheduler export list.
-- Require the Nox 2.2.70 verification baseline and qualified `chronos.*` imports. Standalone, Nyx and Aether consumers now fetch Chronos under the canonical package alias.
+- Use qualified `chronos.*` imports throughout the package. Standalone and framework consumers fetch the Git package.
+- Verify optional SQLite and IANA API use from fetched Git packages under both canonical and renamed dependency aliases.
 - Enforce the exported `HandlerRegistry` API with Nox module visibility and verify SQLite's embedded-NUL behavior.
 - Add repository Codex hooks for RTK enforcement, Graphify discovery and local aggregate tool counters.
 - Internal IANA timezone proof for bounded local-time resolution on LLVM and QBE, using reproducible 2026f fixtures for three zones.

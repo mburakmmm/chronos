@@ -457,20 +457,20 @@ Faz 5 geliştirme kapsamı tamamlandı. Sürüm etiketi ve yayın kullanıcı on
 - [x] Manuel scheduler ve çekirdek zaman, tetikleyici, iş, politika ve olay API’sini 1.0 için Stable olarak dondur.
 - [x] Harici tüketicide özel clock/trigger, tipli hata, olay zamanları ve tamamlanmayı temel alan fixed-delay sözleşmelerini doğrula.
 - [x] Stable çekirdek ve Experimental SQLite/IANA API sözleşmelerini dış Git tüketicisinde doğrula. Optional sözleşme, SQLite CI işinde ayrı çalışıyor.
-- [ ] README gereksinimlerinin tamamını gerçek ve güncel örneklerle karşıla.
-- [ ] Architecture, API, time semantics, cron, scheduler, jobs, policies, concurrency, persistence, timezones, security, compatibility ve roadmap belgelerini tamamla.
-- [ ] `CHANGELOG.md` ve `docs/migration-guide.md` içeriklerini release adayıyla eşleştir.
+- [x] README gereksinimlerini doğrulanabilir one-shot, interval ve UTC cron örnekleriyle karşıla. Callback, DST ve süreç kapanışı sınırlarını yaz.
+- [x] Mimari, API ve işletim belgelerini 1.0 çekirdek kapsamı ve deneysel uzantılarla eşleştir.
+- [x] Manifesti, `CHANGELOG.md` dosyasını ve geçiş rehberini `1.0.0-rc.1` adayıyla eşleştir.
 - [ ] Tüm desteklenen OS/backend kombinasyonlarını temiz ortamda tekrar test et.
 - [ ] Güvenlik, resource bound, shutdown ve secret leakage incelemesini tamamla.
-- [ ] Bilinen tüm limitations listesini yayın notuna koy.
+- [x] Bilinen platform, çalışma zamanı ve davranış sınırlarını yayın notunda listele.
 - [x] [1.0 yayın notu taslağına](docs/release-1.0.0.md) destek kapsamını, geçiş adımlarını ve bilinen sınırları yaz.
 - [ ] Kullanıcı açık onayı olmadan tag, package registry yayını veya release oluşturma.
 
 ### `1.0.0` çıkış kapısı
 
 - [ ] İlan edilen tüm davranışlar tekrarlanabilir komutlarla doğrulanmış olsun.
-- [ ] Unsupported platform/özellikler açıkça listelensin.
-- [ ] SemVer taahhüdü ve migration politikası hazır olsun.
+- [x] Destek kapsamı dışında kalan platform ve özellikleri yayın notunda listele.
+- [x] 1.0 Stable yüzeyi için SemVer taahhüdünü ve geçiş politikasını kaydet.
 - [ ] Yayın için kullanıcı onayı alınmış olsun.
 
 ---
@@ -540,4 +540,4 @@ Kullanıcı onayı gereken sonraki adım:
 
 ## Sıradaki aktif iş
 
-Faz 7 hazırlığı / `0.6.0-dev`. 1.0 çekirdek API sözleşmesi ve deneysel SQLite/IANA dış tüketici doğrulaması tamamlandı. Sıradaki iş, yayın adayı belge ve uyumluluk taramasını tamamlamak, aday commit’i belirlemek ve temiz ortamda doğrulamak. [Yol haritası](docs/roadmap.md)
+Faz 7 / `1.0.0-rc.1`. Çekirdek API, deneysel SQLite/IANA tüketici doğrulaması ve yayın adayı belgeleri hazır. Sıradaki adım, aday commit’ini temiz ortam ve CI kanıtıyla kapatmak. [Yol haritası](docs/roadmap.md)

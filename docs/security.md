@@ -2,6 +2,19 @@
 
 Status: Phase 6 passed independent architecture and security review after the SEC-006 remediation in `cfa03bb`.
 
+## 1.0 release-candidate review
+
+The candidate retains bounded, application-driven scheduling and the reviewed single-owner SQLite commit model. Its verification covers these release controls:
+
+| Control | Executed evidence |
+|---|---|
+| Parser and search bounds | The cron suite covers input size, field limits, invalid characters, search exhaustion and timestamp overflow. The zoned regression covers invalid stored identifiers and cursors. |
+| Resource limits | Retention, policy, overlap and retry tests cover bounded per-job state, per-tick catch-up budgets, and retry exhaustion. The provider generator tests the archive-size limit and verified snapshot. |
+| Shutdown | Scheduler tests cover terminal stop with pending work, catch-up, retry and queued overlap. SQLite tests cover stop during callback execution and process exits at the dispatch boundary. |
+| Credential and error boundaries | The hosted SQLite tests verify that synthetic runtime credentials stay out of persisted definitions and outcomes. The zoned test verifies fixed provider errors and that other jobs still run. |
+
+Trusted callbacks and providers run with host privileges. See the [release limits](release-1.0.0.md#known-limits) and [platform matrix](compatibility.md) for deployment scope.
+
 ## Phase 6 IANA and persistence review
 
 The review traced generator input, provider lookup, stored cursor validation, SQLite revision-checked writes, callback dispatch and coverage extension. Runtime tables come from an application-owned provider. Generated providers use explicitly selected zones and do not consult the host timezone, filesystem or network.

@@ -1,6 +1,6 @@
 # Chronos migration guide
 
-Status: `0.6.0-dev` development snapshot and earlier releases.
+Status: `1.0.0-rc.1` source candidate and earlier releases.
 
 Chronos follows Semantic Versioning. The `v0.5.0` tag is a source release. The `0.1.0-dev` through `0.4.0-dev` boundaries below are development snapshots.
 

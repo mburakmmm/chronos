@@ -1,7 +1,7 @@
 # Nox capability matrix
 
-Last updated 2026-11-30.
-Chronos phase 6 (`0.6.0-dev`).
+Last updated 2026-12-02.
+Chronos Phase 7 (`1.0.0-rc.1`).
 
 This document separates documentation findings from executable verification. A documented API is not marked fully verified until an appropriate Chronos proof of concept compiles and runs.
 

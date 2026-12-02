@@ -1,6 +1,6 @@
 # Jobs and registry
 
-Status: implemented experimental Phase 2 foundation; latest matrix uses Nox 2.1.111.
+Status: job construction and inspection for the Chronos 1.0 core contract. [Stable API](api.md#stable-surface-for-10)
 
 ## Job identity and construction
 

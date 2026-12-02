@@ -1,6 +1,6 @@
 # Optional persistence
 
-Status: Phase 5 experimental single-owner SQLite store, UTC delivery and manual persistent scheduler.
+Status: Experimental single-owner SQLite storage and application-driven UTC and zoned delivery in the 1.0 candidate.
 
 The default `Scheduler` remains dependency-free and in-memory. Applications can opt into `PersistentScheduler` with an explicit `JobStore`. The SQLite adapter stores bounded definitions and delivery cursors. The scheduler and trusted handler registry manage execution.
 

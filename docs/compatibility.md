@@ -1,6 +1,6 @@
 # Compatibility
 
-Status: Phase 7 development compatibility baseline.
+Status: Chronos `1.0.0-rc.1` verification baseline.
 
 Last verified locally: 2026-12-02
 
@@ -15,7 +15,7 @@ Last verified locally: 2026-12-02
 | Default profile | hosted | core, scheduler, examples, and `SystemClock` verified |
 | Freestanding profile | no clock capability | 22 clock-independent modules type-checked on LLVM and QBE |
 
-The Phase 5 source release used Nox 2.1.111. Its [cross-platform run](https://github.com/mburakmmm/chronos/actions/runs/45267286106) records results for commit `24f970d`.
+The pre-candidate development commit `223db97` passed the Nox 2.2.126 matrix, including the fetched SQLite/IANA contract. The Phase 5 source release used Nox 2.1.111. [Development CI](https://github.com/mburakmmm/chronos/actions/runs/46918669183) · [Phase 5 CI](https://github.com/mburakmmm/chronos/actions/runs/45267286106)
 
 ## Backend matrix
 
@@ -140,4 +140,4 @@ NOX_HOME=/tmp/chronos-persistence-nox-home python3 scripts/verify_persistence.py
 - A platform is not listed as verified without execution evidence.
 - New Nox versions require the full test/example matrix plus the retained capability and limitation reproducers.
 - Open and resolved compiler/runtime findings are tracked separately in `NOX_LIMITATIONS.md`.
-- Nox does not enforce library visibility; only names allowlisted by `docs/api.md` carry a Chronos compatibility contract.
+- The [Stable allowlist](api.md#stable-surface-for-10) defines the compatibility contract. Nox enforces module export lists where Chronos declares `__all__`.
