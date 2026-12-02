@@ -107,10 +107,19 @@ def prepare_workspace(name: str, destination: Path, package: Path, revision: str
     write_manifest(destination, manifest)
 
 
-def verify_consumer(workspace: Path, alias: str, package: Path, revision: str) -> None:
+def prepare_consumer(workspace: Path, alias: str, package: Path, revision: str) -> None:
     workspace.mkdir()
     write_manifest(workspace, {"name": "chronos_consumer", "entry": "main.nox",
                                "requires": [dependency(alias, package, revision)]})
+
+
+def fetch_consumer(workspace: Path, alias: str, revision: str) -> None:
+    run([NOXC, "fetch"], workspace)
+    verify_lock(workspace, {alias: revision})
+
+
+def verify_consumer(workspace: Path, alias: str, package: Path, revision: str) -> None:
+    prepare_consumer(workspace, alias, package, revision)
     cases = (
         ("examples/poll.nox", "main.nox", "before 0\nran notify.once scheduled 1250\nafter 1 True"),
         ("examples/cron_utc.nox", "cron_demo.nox", "2024-01-01 09:00:00 UTC\n2024-02-29 00:00:00 UTC"),
@@ -120,16 +129,39 @@ def verify_consumer(workspace: Path, alias: str, package: Path, revision: str) -
     for source, filename, _ in cases:
         snippet = (ROOT / source).read_text(encoding="utf-8")
         (workspace / filename).write_text(snippet.replace("from chronos.", f"from {alias}."), encoding="utf-8")
-    run([NOXC, "fetch"], workspace)
-    verify_lock(workspace, {alias: revision})
+    fetch_consumer(workspace, alias, revision)
     for backend in BACKENDS:
         for _, filename, expected in cases:
             run([NOXC, "run", "--backend", backend, filename], workspace, expected)
 
 
+def verify_persistence_consumer(workspace: Path, alias: str, package: Path, revision: str) -> None:
+    prepare_consumer(workspace, alias, package, revision)
+    rules = Path("examples/persistence/iana_rules.nox")
+    (workspace / rules.parent).mkdir(parents=True)
+    for source, destination in (
+        (Path("proofs/persistence/package_api_contract.nox"), Path("main.nox")),
+        (rules, rules),
+    ):
+        snippet = (ROOT / source).read_text(encoding="utf-8")
+        (workspace / destination).write_text(
+            snippet.replace("from chronos.", f"from {alias}."), encoding="utf-8",
+        )
+    fetch_consumer(workspace, alias, revision)
+    for backend in BACKENDS:
+        database = workspace / f"{backend}.db"
+        run(
+            [NOXC, "run", "--backend", backend, "main.nox", "--", str(database)],
+            workspace,
+            "chronos persistence package API ok",
+        )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--consumer-alias", help="run only the standalone consumer with the given alias")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--consumer-alias", help="run only the standalone consumer with the given alias")
+    mode.add_argument("--persistence-consumer", action="store_true", help="verify the optional SQLite and IANA package API")
     options = parser.parse_args()
     version = run([NOXC, "version"], ROOT)
     if version != f"noxc {NOX_VERSION}":
@@ -141,6 +173,11 @@ def main() -> int:
         root = Path(temporary)
         package = root / "package"
         revision = prepare_package(package)
+        if options.persistence_consumer:
+            for alias in ("chronos", "schedulelib"):
+                verify_persistence_consumer(root / f"consumer-{alias}", alias, package, revision)
+            print("Verified the optional Chronos persistence API under both aliases and backends.")
+            return 0
         if options.consumer_alias:
             verify_consumer(root / "consumer", options.consumer_alias, package, revision)
             return 0

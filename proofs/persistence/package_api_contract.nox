@@ -1,0 +1,102 @@
+import nox.os
+import nox.test
+from chronos.clock import FakeClock
+from chronos.errors import StoreConflictError
+from chronos.handler_registry import HandlerRegistry
+from chronos.job import Job, JobContext
+from chronos.job_codec import encode_cron_utc, encode_once_utc, encode_policies, restore_utc_job
+from chronos.persistent_scheduler import PersistentPollResult, PersistentScheduler
+from chronos.policy import default_job_policies
+from chronos.sqlite_store import SQLiteJobStore, open_sqlite_store
+from chronos.store import JobStore, StoredJobDefinition, make_stored_job_definition
+from chronos.stored_cron import STORED_CRON_KIND, dispatch_stored_cron, encode_stored_cron
+from chronos.stored_once import dispatch_stored_once
+from chronos.stored_zoned_cron import ZONED_CRON_KIND, encode_zoned_cron, migrate_zoned_cron
+from chronos.time import UtcInstant
+from chronos.timezone import ZoneRules
+from chronos.timezone_civil import ZoneProvider
+from examples.persistence.iana_rules import IanaZoneProvider
+
+class RevisedProvider:
+    base: ZoneProvider
+
+    def __init__(self, base: ZoneProvider) -> None:
+        self.base = base
+
+    def version(self) -> str:
+        return "test-revision"
+
+    def rules_for(self, zone_name: str) -> ZoneRules:
+        return self.base.rules_for(zone_name)
+
+def report(context: JobContext, config: str) -> None:
+    nox.test.assert_eq_str(config, context.job_id, "stored configuration reaches the registered handler")
+    nox.test.assert_eq_str(context.time_domain, "utc", "persistent delivery uses planned UTC time")
+
+def add(backend: JobStore, job_id: str, kind: str, trigger: str, created: UtcInstant) -> None:
+    policies: str = encode_policies(default_job_policies())
+    backend.put(make_stored_job_definition(job_id, job_id, "report", job_id, kind, trigger, policies, True, created, created, 1), 0)
+
+def rejects_stale_migration(backend: JobStore, original: ZoneProvider, revised: ZoneProvider, cutoff: UtcInstant) -> bool:
+    try:
+        migrate_zoned_cron(backend, original, revised, "test-revision", "zoned", 1, cutoff)
+    except StoreConflictError as error:
+        return error.expected_revision == 1 and error.actual_revision == 2
+    return False
+
+def require_outcome(sqlite: SQLiteJobStore, expected: str) -> None:
+    outcome: str | None = sqlite.load_outcome("zoned")
+    nox.test.assert_true(outcome is not None and outcome == expected, "current revision exposes its recorded outcome")
+
+path: str = nox.os.arg(1)
+first: UtcInstant = UtcInstant(1729989000000)
+second: UtcInstant = UtcInstant(1729992600000)
+real_rules: ZoneProvider = IanaZoneProvider()
+revised_rules: ZoneProvider = RevisedProvider(real_rules)
+handlers: HandlerRegistry = HandlerRegistry()
+handlers.register("report", report)
+sqlite: SQLiteJobStore = open_sqlite_store(path)
+backend: JobStore = sqlite
+
+add(backend, "once", "once-utc", encode_once_utc(first), first)
+add(backend, "utc-cron", STORED_CRON_KIND, encode_stored_cron("* * * * *", first), first)
+add(backend, "zoned", ZONED_CRON_KIND, encode_zoned_cron(real_rules, "2026f", "Europe/Berlin", "30 2 * * *", "both", "skip", first), first)
+nox.test.assert_eq_int(len(backend.load_all()), 3, "SQLite implements the public JobStore contract")
+definition: StoredJobDefinition = make_stored_job_definition("restore", "Restored UTC cron", "report", "restore", "cron-utc", encode_cron_utc("* * * * *"), encode_policies(default_job_policies()), True, first, first, 1)
+restored: Job = restore_utc_job(definition, handlers)
+nox.test.assert_eq_str(restored.job_id, "restore", "data-only UTC cron restores a job")
+
+nox.test.assert_eq_str(dispatch_stored_once(backend, handlers, "once", first), "succeeded", "public one-shot dispatch")
+nox.test.assert_eq_str(dispatch_stored_once(backend, handlers, "once", first), "disabled", "one-shot is consumed")
+nox.test.assert_eq_str(dispatch_stored_cron(backend, handlers, "utc-cron", first), "succeeded", "public UTC cron dispatch")
+nox.test.assert_eq_str(dispatch_stored_cron(backend, handlers, "utc-cron", first), "pending", "UTC cursor advances")
+
+clock: FakeClock = FakeClock(first.epoch_ms, 0)
+engine: PersistentScheduler = PersistentScheduler(backend, handlers, clock, 1, real_rules)
+engine.watch("zoned")
+engine.start()
+result: PersistentPollResult = engine.tick()[0]
+nox.test.assert_eq_str(result.status, "succeeded", "first zoned fold dispatches")
+nox.test.assert_eq_int(result.committed_revision, 2, "poll reports committed cursor revision")
+nox.test.assert_true(sqlite.record_outcome("zoned", 2, result.status), "current revision records its outcome")
+engine.stop()
+backend.close()
+
+reopened: SQLiteJobStore = open_sqlite_store(path)
+try:
+    require_outcome(reopened, "succeeded")
+    nox.test.assert_true(rejects_stale_migration(reopened, real_rules, revised_rules, first), "stale migration fails through the public store error")
+    migrate_zoned_cron(reopened, real_rules, revised_rules, "test-revision", "zoned", 2, first)
+    nox.test.assert_true(reopened.load_outcome("zoned") is None, "migration hides the old revision's result")
+    migrated: PersistentScheduler = PersistentScheduler(reopened, handlers, clock, 1, revised_rules)
+    migrated.watch("zoned")
+    migrated.start()
+    nox.test.assert_eq_str(migrated.tick()[0].status, "pending", "reopening and migration do not replay the first fold")
+    clock.set_utc_ms(second.epoch_ms)
+    following: PersistentPollResult = migrated.tick()[0]
+    nox.test.assert_eq_str(following.status, "succeeded", "migrated provider dispatches the second fold")
+    nox.test.assert_eq_int(following.committed_revision, 4, "migration and dispatch advance separate revisions")
+    migrated.stop()
+finally:
+    reopened.close()
+print("chronos persistence package API ok")

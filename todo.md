@@ -456,13 +456,14 @@ Faz 5 geliştirme kapsamı tamamlandı. Sürüm etiketi ve yayın kullanıcı on
 - [x] API sözleşmesini ayrı Git tüketicisinde `chronos` ve `schedulelib` adlarıyla LLVM/QBE üzerinde çalıştır.
 - [x] Manuel scheduler ve çekirdek zaman, tetikleyici, iş, politika ve olay API’sini 1.0 için Stable olarak dondur.
 - [x] Harici tüketicide özel clock/trigger, tipli hata, olay zamanları ve tamamlanmayı temel alan fixed-delay sözleşmelerini doğrula.
-- [ ] Tüm public API contract testlerini tamamla.
+- [x] Stable çekirdek ve Experimental SQLite/IANA API sözleşmelerini dış Git tüketicisinde doğrula. Optional sözleşme, SQLite CI işinde ayrı çalışıyor.
 - [ ] README gereksinimlerinin tamamını gerçek ve güncel örneklerle karşıla.
 - [ ] Architecture, API, time semantics, cron, scheduler, jobs, policies, concurrency, persistence, timezones, security, compatibility ve roadmap belgelerini tamamla.
 - [ ] `CHANGELOG.md` ve `docs/migration-guide.md` içeriklerini release adayıyla eşleştir.
 - [ ] Tüm desteklenen OS/backend kombinasyonlarını temiz ortamda tekrar test et.
 - [ ] Güvenlik, resource bound, shutdown ve secret leakage incelemesini tamamla.
 - [ ] Bilinen tüm limitations listesini yayın notuna koy.
+- [x] [1.0 yayın notu taslağına](docs/release-1.0.0.md) destek kapsamını, geçiş adımlarını ve bilinen sınırları yaz.
 - [ ] Kullanıcı açık onayı olmadan tag, package registry yayını veya release oluşturma.
 
 ### `1.0.0` çıkış kapısı
@@ -539,4 +540,4 @@ Kullanıcı onayı gereken sonraki adım:
 
 ## Sıradaki aktif iş
 
-Faz 7 hazırlığı / `0.6.0-dev`. 1.0 çekirdek API sözleşmesi donduruldu. Sıradaki iş, deneysel SQLite/IANA API’lerinin harici tüketici sözleşmesini ve yayın adayı belgelerini tamamlamak. [Yol haritası](docs/roadmap.md)
+Faz 7 hazırlığı / `0.6.0-dev`. 1.0 çekirdek API sözleşmesi ve deneysel SQLite/IANA dış tüketici doğrulaması tamamlandı. Sıradaki iş, yayın adayı belge ve uyumluluk taramasını tamamlamak, aday commit’i belirlemek ve temiz ortamda doğrulamak. [Yol haritası](docs/roadmap.md)

@@ -423,3 +423,5 @@ These imports work at the project root and in a fetched Git dependency under the
 `tests/api_contract_test.nox` uses package-qualified imports to exercise checked time arithmetic, clock adapters, trigger boundaries, cron matching, policy bounds, job factories, events and scheduler lifecycle on LLVM and QBE.
 
 The separate `scripts/verify_integrations.py` check runs the same API contract alongside standalone cron and scheduler examples against a fetched Git dependency. It exercises canonical and custom package aliases on LLVM and QBE.
+
+The hosted SQLite check `python3 scripts/verify_integrations.py --persistence-consumer` exercises the Experimental store, codec, dispatch, scheduler and IANA APIs through the same fetched-package boundary.

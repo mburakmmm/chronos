@@ -136,5 +136,10 @@ jobs:
           NOX_HOME: ${{ runner.temp }}/chronos-persistence-nox-home
         run: python scripts/verify_persistence.py
 
+      - name: Verify the fetched SQLite and IANA package API
+        env:
+          NOX_HOME: ${{ runner.temp }}/chronos-persistence-consumer-nox-home
+        run: python scripts/verify_integrations.py --persistence-consumer
+
       - name: Verify IANA generator input boundary
         run: python -B scripts/test_timezone_generator.py

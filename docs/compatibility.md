@@ -1,8 +1,8 @@
 # Compatibility
 
-Status: Phase 6 development compatibility baseline.
+Status: Phase 7 development compatibility baseline.
 
-Last verified locally: 2026-11-30
+Last verified locally: 2026-12-02
 
 ## Verified development target
 
@@ -90,6 +90,7 @@ The data-only `store.nox` module is part of the pure cross-platform matrix and d
 | Persistent scheduler lifecycle, bounded outcomes and SQLite reopen | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
 | SQLite v1-to-v2 outcome migration, rollback and retention | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
 | Pinned zoned cron, process restart across a fold, and explicit coverage extension | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
+| Fetched SQLite and IANA package contract | Nox 2.2.126 | canonical and custom aliases passed on LLVM/QBE | isolated CI job configured |
 
 SQLite runtime evidence covers macOS arm64 and the isolated Linux x64 CI job. The suite covers rollback and retry of the v1-to-v2 migration. Power-loss recovery, concurrent schedulers and SQLite support on other targets require separate verification.
 
@@ -97,10 +98,10 @@ SQLite runtime evidence covers macOS arm64 and the isolated Linux x64 CI job. Th
 
 | Platform | Status |
 |---|---|
-| Linux x64 | 2.2.126 CI configured; 2.1.111 historical CI passed |
-| Linux arm64 | 2.2.126 CI configured; 2.1.111 historical CI passed |
-| macOS arm64 | 2.2.126 verified locally; 2.1.111 historical CI passed |
-| Windows x64 | 2.2.126 CI configured; 2.1.111 historical CI passed |
+| Linux x64 | supported in the Nox 2.2.126 core CI matrix |
+| Linux arm64 | supported in the Nox 2.2.126 core CI matrix |
+| macOS arm64 | locally verified and supported in the Nox 2.2.126 core CI matrix |
+| Windows x64 | supported in the Nox 2.2.126 core CI matrix |
 | Other architectures | unverified; no support claim yet |
 | Freestanding targets | pure/manual modules type-check; no hosted clock or runtime execution claim |
 

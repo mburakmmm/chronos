@@ -174,7 +174,7 @@ python3 scripts/verify.py
 | Security model | [docs/security.md](docs/security.md) |
 | Platform compatibility | [docs/compatibility.md](docs/compatibility.md) |
 | Nox limitations | [NOX_LIMITATIONS.md](NOX_LIMITATIONS.md) |
-| Release roadmap | [docs/roadmap.md](docs/roadmap.md) |
+| Release roadmap and notes | [Roadmap](docs/roadmap.md) · [1.0 draft](docs/release-1.0.0.md) |
 
 ## Contributing and security
 
