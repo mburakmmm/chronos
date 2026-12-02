@@ -1,6 +1,6 @@
-# Chronos 1.0.0 release notes draft
+# Chronos 1.0.0 release notes
 
-The verified source candidate is `1.0.0-rc.1`. Public release awaits maintainer approval. [Release roadmap](roadmap.md)
+Chronos `1.0.0` is the first stable source release. Install the Git package with `ref` set to `v1.0.0` and commit the resulting `nox.lock` to pin the resolved revision. [Installation instructions](../README.md#quick-start)
 
 ## What's included
 

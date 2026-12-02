@@ -1,6 +1,6 @@
 # Compatibility
 
-Status: Chronos `1.0.0-rc.1` verification baseline.
+Status: Chronos `1.0.0` verification baseline.
 
 Last verified locally: 2026-12-02
 

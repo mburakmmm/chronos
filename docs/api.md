@@ -1,6 +1,6 @@
 # Chronos public API
 
-Status: core API frozen for Chronos 1.0. The current manifest identifies release candidate `1.0.0-rc.1`.
+Status: Stable core API for Chronos 1.0.0.
 
 This document is the authoritative Chronos API allowlist. Nox 2.2.126 supports opt-in `__all__` enforcement, used by `handler_registry` and `persistent_scheduler`. Other internal imports may still be reachable. Applications pinned to an earlier development commit should follow the [migration guide](migration-guide.md).
 

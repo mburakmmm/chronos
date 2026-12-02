@@ -464,14 +464,15 @@ Faz 5 geliştirme kapsamı tamamlandı. Sürüm etiketi ve yayın kullanıcı on
 - [x] [Güvenlik incelemesini](docs/security.md#10-release-candidate-review) tamamla. Temiz `b77f05c` kopyasında kaynak sınırı, kapanış ve sentetik kimlik bilgisi izolasyonunu LLVM/QBE ile doğrula.
 - [x] Bilinen platform, çalışma zamanı ve davranış sınırlarını yayın notunda listele.
 - [x] [1.0 yayın notu taslağına](docs/release-1.0.0.md) destek kapsamını, geçiş adımlarını ve bilinen sınırları yaz.
-- [ ] Kullanıcı açık onayı olmadan tag, package registry yayını veya release oluşturma.
+- [x] `1.0.0` GitHub kaynak yayını için kullanıcı onayını al.
+- [ ] Nihai `1.0.0` commit’inin CI matrisini doğrula, `v1.0.0` etiketini ve GitHub Release’i yayınla, etiket üzerinden Nox kurulumunu çalıştır.
 
 ### `1.0.0` çıkış kapısı
 
 - [x] Desteklenen davranışları temiz yerel ortam ve CI’da doğrula. Komutları ve sabitlenmiş GitHub paket kurulumunu [yayın doğrulamasına](docs/release-1.0.0.md#verification) kaydet.
 - [x] Destek kapsamı dışında kalan platform ve özellikleri yayın notunda listele.
 - [x] 1.0 Stable yüzeyi için SemVer taahhüdünü ve geçiş politikasını kaydet.
-- [ ] Yayın için kullanıcı onayı alınmış olsun.
+- [x] Yayın için kullanıcı onayı alınmış olsun.
 
 ---
 
@@ -540,4 +541,4 @@ Kullanıcı onayı gereken sonraki adım:
 
 ## Sıradaki aktif iş
 
-Faz 7 / `1.0.0-rc.1`. Aday commit’in temiz ortam doğrulaması, CI matrisi ve güvenlik incelemesi tamamlandı. `1.0.0` yayını kullanıcı onayını bekliyor. [Yayın notu ve doğrulama](docs/release-1.0.0.md)
+Faz 7 / `1.0.0`. Kullanıcı yayın onayını verdi. Nihai commit’in CI matrisi, GitHub kaynak yayını ve etiket üzerinden Nox kurulum doğrulaması sırada. [Yayın notu ve doğrulama](docs/release-1.0.0.md)

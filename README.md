@@ -6,13 +6,13 @@
   <a href="https://github.com/mburakmmm/chronos/actions/workflows/ci.yml"><img src="https://github.com/mburakmmm/chronos/actions/workflows/ci.yml/badge.svg" alt="Cross-platform CI"></a>
   <a href="https://github.com/mburakmmm/nox-lang/releases/tag/v2.2.126"><img src="https://img.shields.io/badge/Nox-2.2.126-0e7490" alt="Nox 2.2.126"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-f59e0b" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/status-release%20candidate-64748b" alt="Release candidate">
+  <a href="https://github.com/mburakmmm/chronos/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Chronos-1.0.0-64748b" alt="Chronos 1.0.0"></a>
 </p>
 
 Chronos is a Nox-native library for deterministic UTC scheduling, monotonic timers, five-field cron expressions, and bounded in-process job execution. It is designed for scripts, CLIs, services, and application-owned workers without requiring a database, daemon, web framework, or cloud service.
 
 > [!IMPORTANT]
-> This branch is preparing Chronos 1.0.0-rc.1. The [migration guide](docs/migration-guide.md) covers upgrades from the v0.5.0 source release.
+> The [migration guide](docs/migration-guide.md) covers upgrades to Chronos 1.0.0 from the v0.5.0 source release.
 
 Distributed workflows, operating-system cron replacement, and remote task queues are outside Chronos's scope.
 
@@ -57,19 +57,19 @@ Install the archive for your platform from [Nox 2.2.126 releases](https://github
 noxc version
 ```
 
-Clone and verify Chronos:
+Clone and verify the `v1.0.0` source release:
 
 ```sh
-git clone https://github.com/mburakmmm/chronos.git
+git clone --branch v1.0.0 https://github.com/mburakmmm/chronos.git
 cd chronos
 noxc test tests
 noxc run examples/poll.nox
 ```
 
-To consume the development branch from another Nox project, add this entry to `requires` in its `nox.json` and run `noxc fetch`. Commit the resulting `nox.lock` to pin the resolved revision.
+To consume Chronos 1.0.0 from another Nox project, add this entry to `requires` in its `nox.json` and run `noxc fetch`. Commit the resulting `nox.lock` to pin the resolved revision.
 
 ```json
-{ "alias": "chronos", "repo": "github.com/mburakmmm/chronos", "ref": "main" }
+{ "alias": "chronos", "repo": "github.com/mburakmmm/chronos", "ref": "v1.0.0" }
 ```
 
 Use the dependency alias from your manifest in your imports. The published `v0.5.0` tag predates package-qualified imports. See the [migration guide](docs/migration-guide.md).
