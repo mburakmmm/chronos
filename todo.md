@@ -482,7 +482,7 @@ Faz 5 geliştirme kapsamı tamamlandı. Sürüm etiketi ve yayın kullanıcı on
 - [x] UTC ve monoton zaman alanlarını ayrı tutarak bekleme süresini hesapla. Daha erken kayıt ve iptal worker’ı uyandırır. Zaman aşımında worker due işi dışarıdan `tick()` çağrısı olmadan yürütür. macOS arm64 üzerinde Nox 2.2.126 ve 2.2.174 ile LLVM/QBE’de doğrulandı. [Uyanma prototipi](proofs/background_scheduler_wake.nox)
 - [x] Tek komutluk kabul sınırını, yanıt zaman aşımından sonra geç yanıtı, worker’ın sabit hata durumunu ve callback sırasında stop davranışını LLVM/QBE’de doğrula. [Yaşam döngüsü prototipi](proofs/background_scheduler_lifecycle.nox)
 - [x] Gerçek saatli worker’ı deneysel API’ye bağla ve çalışan UTC/gecikme sözleşmesini doğrulama matrisine ekle. [Örnek](examples/background.nox) · [Paket sözleşmesi](proofs/background_api_contract.nox)
-- [ ] Deneysel worker için güncel çapraz platform CI kanıtını kaydet.
+- [x] Deneysel worker commit’i `8816a39` için altı CI işini doğrula. Nox 2.2.126 ile LLVM/QBE, Linux x64 ve arm64, macOS arm64 ve Windows x64 üzerinde geçti. [CI koşusu](https://github.com/mburakmmm/chronos/actions/runs/47363566262/attempts/2)
 
 # Ertelenen / kapsam dışı işler
 
@@ -549,4 +549,4 @@ Kullanıcı onayı gereken sonraki adım:
 
 ## Sıradaki aktif iş
 
-`v1.0.0` yayımlandı. Deneysel arka plan API’si, örneği ve paket sözleşmesi hazır. Sırada değişiklik setinin çapraz platform CI kanıtı var. [Arka plan API’si](docs/api.md#chronosbackground--experimental-unreleased)
+`v1.0.0` yayımlandı. Deneysel arka plan API’si, örneği ve paket sözleşmesi `codex/background-worker` dalında doğrulandı. [Arka plan API’si](docs/api.md#chronosbackground--experimental-unreleased)

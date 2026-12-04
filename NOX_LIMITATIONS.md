@@ -6,7 +6,7 @@ Original observations used Nox 2.1.0 on macOS arm64. Chronos CI now pins Nox 2.2
 
 ## Evidence summary
 
-The version in each row is the evidence for that group. The background-worker audit on Nox 2.2.174 targeted NXL-011 through NXL-015.
+The version in each row is the evidence for that group. The background-worker audit on Nox 2.2.174 targeted NXL-011 through NXL-015. A targeted recheck on Nox 2.2.183 reproduced all five diagnostics on macOS arm64 with LLVM and QBE. The background package contract passed on 2.2.183 on both backends.
 
 | Entries | Current evidence |
 |---|---|

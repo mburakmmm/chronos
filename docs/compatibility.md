@@ -35,7 +35,7 @@ The QBE backend is single-threaded and cooperative, while LLVM uses the document
 
 Cancellation remains cooperative: a task reaches cancellation at an await/checkpoint, but non-awaiting computation runs to completion. Chronos therefore does not claim forceful callback cancellation or enforceable in-process execution timeouts.
 
-The unreleased experimental background worker uses the hosted profile. Its example and API contract run in the verification matrix and through the fetched-package consumer checks. The stable `v1.0.0` tag uses the application-driven scheduler. [Background API](api.md#chronosbackground--experimental-unreleased)
+The unreleased experimental background worker uses the hosted profile. Commit `8816a39` passed the full CI matrix with Nox 2.2.126, including its example and the fetched-package contract under both aliases. Its API contract also passed on macOS arm64 with Nox 2.2.183 on LLVM and QBE. The stable `v1.0.0` tag uses the application-driven scheduler. [Background API](api.md#chronosbackground--experimental-unreleased) · [Worker CI](https://github.com/mburakmmm/chronos/actions/runs/47363566262/attempts/2)
 
 ## Profile matrix
 
