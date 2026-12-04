@@ -1,0 +1,37 @@
+import nox.test
+import nox.time
+from chronos.background import BackgroundReply, BackgroundRequest, BackgroundScheduler, start_background
+from chronos.job import JobContext
+from chronos.time import Duration
+
+def remind(context: JobContext) -> None:
+    print("ran", context.job_id)
+
+def build_handler() -> (JobContext) -> None:
+    return remind
+
+async def run() -> None:
+    worker: BackgroundScheduler = start_background(build_handler, 8)
+    timeout: Duration = Duration(3000)
+    nox.test.assert_eq_str(await spawn worker.submit(BackgroundRequest("after", "reminder", 20)), "accepted", "submit one reminder")
+    added: BackgroundReply = await spawn worker.collect(timeout)
+    nox.test.assert_eq_str(added.status, "ok", "worker registered the reminder")
+
+    completed: bool = False
+    for _ in range(100):
+        nox.test.assert_eq_str(await spawn worker.submit(BackgroundRequest("inspect", "reminder")), "accepted", "inspect reminder")
+        state: BackgroundReply = await spawn worker.collect(timeout)
+        nox.test.assert_eq_str(state.status, "ok", "worker returned reminder state")
+        if state.completed:
+            completed = state.outcome == "succeeded"
+            break
+        nox.time.sleep_ms(10)
+
+    await spawn worker.stop()
+    nox.test.assert_true(worker.wait(timeout), "worker terminates")
+    nox.test.assert_eq_str(await spawn worker.join(), "stopped", "worker was joined")
+    nox.test.assert_true(completed, "reminder completed without an application tick")
+    print("background example ok")
+
+main_task: Task[None] = spawn run()
+await main_task

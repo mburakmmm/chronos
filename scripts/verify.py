@@ -39,6 +39,10 @@ FREESTANDING_MODULES = (
 )
 PROOF_EXPECTATIONS = {
     "proofs/background_command_model.nox": "7",
+    "proofs/background_scheduler_ownership.nox": "background-scheduler-ownership-ok",
+    "proofs/background_scheduler_wake.nox": "background-scheduler-wake-ok",
+    "proofs/background_scheduler_lifecycle.nox": "background-scheduler-lifecycle-ok",
+    "proofs/background_api_contract.nox": "background package API ok",
     "proofs/concurrency_model.nox": "5\ntask failed\ncancelled at await\n49995000",
     "proofs/indexed_due_order.nox": "b\na\nTrue",
     "proofs/limitations/module_visibility_consumer.nox": "7\n9",
@@ -68,7 +72,7 @@ def display_command(arguments: list[str]) -> str:
     return shlex.join(arguments)
 
 
-def run(arguments: list[str], expected_output: str | None = None) -> str:
+def run(arguments: list[str], expected_output: str | None = None, *, timeout: int | None = None) -> str:
     print(f"+ {display_command(arguments)}", flush=True)
     completed = subprocess.run(
         arguments,
@@ -77,6 +81,7 @@ def run(arguments: list[str], expected_output: str | None = None) -> str:
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
+        timeout=timeout,
     )
     output = completed.stdout.strip()
     if completed.returncode != 0:
@@ -112,8 +117,8 @@ def main() -> int:
     example_sources = sources("examples", "*.nox")
     if len(test_sources) != 21:
         raise RuntimeError(f"expected 21 test programs, found {len(test_sources)}")
-    if len(example_sources) != 17:
-        raise RuntimeError(f"expected 17 examples, found {len(example_sources)}")
+    if len(example_sources) != 18:
+        raise RuntimeError(f"expected 18 examples, found {len(example_sources)}")
 
     aggregate = run([NOXC, "test", "tests"])
     if "21 passed, 0 failed" not in aggregate:
@@ -136,7 +141,7 @@ def main() -> int:
         for source in example_sources:
             run([NOXC, "run", "--backend", backend, relative(source)])
         for proof, expected in PROOF_EXPECTATIONS.items():
-            run([NOXC, "run", "--backend", backend, proof], expected)
+            run([NOXC, "run", "--backend", backend, proof], expected, timeout=120)
         for benchmark in BENCHMARK_SOURCES:
             run([NOXC, "check", "--backend", backend, benchmark])
 
@@ -157,6 +162,6 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except RuntimeError as error:
+    except (RuntimeError, subprocess.TimeoutExpired) as error:
         print(f"verification failed: {error}", file=sys.stderr)
         raise SystemExit(1)

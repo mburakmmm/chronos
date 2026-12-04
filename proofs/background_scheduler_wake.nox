@@ -1,0 +1,120 @@
+import nox.test
+import nox.time
+from chronos.clock import FakeClock
+from chronos.job import JobContext, make_monotonic_job, make_utc_job
+from chronos.policy import JobPolicies, fire_once_misfires, fixed_retry, forbid_overlap
+from chronos.scheduler import Scheduler, TickResult
+from chronos.system_clock import SystemClock
+from chronos.time import Duration, MAX_MS, UtcInstant, add_duration
+from chronos.trigger import DelayTrigger, OnceTrigger
+
+class WakeCommand:
+    kind: str
+    job_id: str
+    delay_ms: int
+
+    def __init__(self, kind: str, job_id: str, delay_ms: int) -> None:
+        self.kind = kind
+        self.job_id = job_id
+        self.delay_ms = delay_ms
+
+def ignore_run(context: JobContext) -> None:
+    pass
+
+def fail_run(context: JobContext) -> None:
+    raise ValueError("synthetic failure")
+
+def check_deadline_selection() -> None:
+    clock: FakeClock = FakeClock(1000, 10000)
+    scheduler: Scheduler = Scheduler(clock, 4)
+    cap: Duration = Duration(100)
+    scheduler.start()
+    nox.test.assert_eq_int(scheduler._next_wait_ms(cap), 100, "idle check uses the cap")
+    scheduler.add(make_utc_job("utc", "UTC", OnceTrigger(UtcInstant(1060)), ignore_run, True, clock.now_utc(), []))
+    scheduler.add(make_monotonic_job("delay", "Delay", DelayTrigger(clock.now_monotonic(), Duration(40)), ignore_run, True, clock.now_utc(), []))
+    scheduler.add(make_utc_job("disabled", "Disabled", OnceTrigger(UtcInstant(1000)), ignore_run, False, clock.now_utc(), []))
+    nox.test.assert_eq_int(scheduler._next_wait_ms(cap), 40, "compare remaining durations across clock domains")
+    clock.jump_utc_ms(-200)
+    nox.test.assert_eq_int(scheduler._next_wait_ms(cap), 40, "wall-clock rewind leaves the delay unchanged")
+    scheduler.disable("delay")
+    nox.test.assert_eq_int(scheduler._next_wait_ms(cap), 100, "disabled deadlines are ignored and distant deadlines capped")
+    clock.set_utc_ms(1061)
+    nox.test.assert_eq_int(scheduler._next_wait_ms(cap), 0, "overdue work is immediately eligible")
+    nox.test.assert_eq_int(scheduler.tick().succeeded, 1, "only the enabled UTC job runs")
+    nox.test.assert_eq_int(scheduler._next_wait_ms(cap), 100, "completed work no longer affects the wait")
+    policies: JobPolicies = JobPolicies(fire_once_misfires(Duration(10)), forbid_overlap(), fixed_retry(Duration(8), 2))
+    scheduler.add(make_utc_job("retry", "Retry", OnceTrigger(clock.now_utc()), fail_run, True, clock.now_utc(), [], policies))
+    nox.test.assert_eq_int(scheduler.tick().failed, 1, "failed UTC job schedules a retry")
+    clock.set_utc_ms(MAX_MS)
+    nox.test.assert_eq_int(scheduler._next_wait_ms(cap), 8, "retry deadline uses monotonic time")
+    scheduler.remove("retry")
+    scheduler.add(make_utc_job("upper", "Upper bound", OnceTrigger(UtcInstant(MAX_MS)), ignore_run, True, clock.now_utc(), []))
+    clock.set_utc_ms(0)
+    nox.test.assert_eq_int(scheduler._next_wait_ms(cap), 100, "largest representable deadline is capped safely")
+
+# This fixture has one command sender. Each response reports the next wait
+# before the worker re-enters Channel.wait. Callback totals are sent separately.
+async def wake_worker(commands: Channel[WakeCommand], replies: Channel[int], dispatches: Channel[int]) -> int:
+    clock: SystemClock = SystemClock()
+    scheduler: Scheduler = Scheduler(clock, 3)
+    cap: Duration = Duration(15000)
+    succeeded: int = 0
+    scheduler.start()
+    await replies.send(scheduler._next_wait_ms(cap))
+    while True:
+        if commands.wait(scheduler._next_wait_ms(cap)):
+            command: WakeCommand = await commands.recv()
+            if command.kind == "utc":
+                now: UtcInstant = clock.now_utc()
+                trigger: OnceTrigger = OnceTrigger(add_duration(now, Duration(command.delay_ms)))
+                scheduler.add(make_utc_job(command.job_id, command.job_id, trigger, ignore_run, True, now, []))
+            elif command.kind == "delay":
+                delay: DelayTrigger = DelayTrigger(clock.now_monotonic(), Duration(command.delay_ms))
+                scheduler.add(make_monotonic_job(command.job_id, command.job_id, delay, ignore_run, True, clock.now_utc(), []))
+            elif command.kind == "remove":
+                scheduler.remove(command.job_id)
+            elif command.kind == "stop":
+                break
+            else:
+                raise ValueError("unknown wake command")
+            await replies.send(scheduler._next_wait_ms(cap))
+        else:
+            result: TickResult = scheduler.tick()
+            if result.succeeded > 0:
+                succeeded += result.succeeded
+                await dispatches.send(succeeded)
+    scheduler.stop()
+    return succeeded
+
+async def verify_wake() -> None:
+    commands: Channel[WakeCommand] = Channel[WakeCommand](1)
+    replies: Channel[int] = Channel[int](1)
+    dispatches: Channel[int] = Channel[int](1)
+    worker: Task[int] = spawn wake_worker(commands, replies, dispatches)
+    nox.test.assert_true(replies.wait(5000), "worker starts")
+    nox.test.assert_eq_int(await replies.recv(), 15000, "idle worker uses capped wait")
+    await commands.send(WakeCommand("utc", "late", 60000))
+    nox.test.assert_true(replies.wait(5000), "registration wakes the idle worker")
+    nox.test.assert_eq_int(await replies.recv(), 15000, "distant UTC deadline uses cap")
+    # Let the worker suspend in the old wait before sending a change.
+    nox.time.sleep_ms(10)
+    await commands.send(WakeCommand("delay", "earlier", 10000))
+    nox.test.assert_true(replies.wait(5000), "earlier registration wakes the worker before the old wait expires")
+    earlier_wait: int = await replies.recv()
+    nox.test.assert_true(earlier_wait > 0 and earlier_wait <= 10000, "worker recomputes a shorter wait")
+    nox.time.sleep_ms(10)
+    await commands.send(WakeCommand("remove", "earlier", 0))
+    nox.test.assert_true(replies.wait(5000), "cancellation wakes the worker before the shorter wait expires")
+    nox.test.assert_eq_int(await replies.recv(), 15000, "cancelled deadline is removed from wait selection")
+    await commands.send(WakeCommand("delay", "due", 50))
+    nox.test.assert_true(replies.wait(5000), "new short delay wakes the worker")
+    nox.test.assert_true(await replies.recv() <= 50, "short delay supplies the next wait")
+    nox.test.assert_true(dispatches.wait(5000), "a timeout dispatches due work without a poll command")
+    nox.test.assert_eq_int(await dispatches.recv(), 1, "worker dispatches exactly one due callback")
+    await commands.send(WakeCommand("stop", "", 0))
+    nox.test.assert_eq_int(await worker, 1, "joined worker did not dispatch cancelled or pending work")
+    print("background-scheduler-wake-ok")
+
+check_deadline_selection()
+main_task: Task[None] = spawn verify_wake()
+await main_task

@@ -17,6 +17,9 @@ SORT_TIMESTAMP_WIDTH: int = 19
 MAX_TICK_CATCH_UP_DISPATCHES: int = 1024
 MAX_TICK_CATCH_UP_EVALUATIONS: int = 10000
 
+def _no_stop_requested() -> bool:
+    return False
+
 class ScheduledEntry:
     job_id: str
     generation: int
@@ -239,6 +242,10 @@ class Scheduler:
 
     def add(self, target: Job) -> None:
 
+        self._add(target, None)
+
+    def _add(self, target: Job, registered_at: MonotonicInstant | None) -> None:
+
         self._require_mutable()
         if self.has_active_job and self.active_job_id == target.job_id:
             raise DuplicateJobError(target.job_id)
@@ -257,7 +264,8 @@ class Scheduler:
             if next_utc is not None:
                 next_time_ms = next_utc.epoch_ms
         else:
-            next_monotonic: MonotonicInstant | None = target.next_monotonic_at_or_after(self.clock.now_monotonic())
+            reference: MonotonicInstant = self.clock.now_monotonic() if registered_at is None else registered_at
+            next_monotonic: MonotonicInstant | None = target.next_monotonic_at_or_after(reference)
             has_next = next_monotonic is not None
             if next_monotonic is not None:
                 next_time_ms = next_monotonic.value_ms
@@ -347,7 +355,40 @@ class Scheduler:
             return None
         return MonotonicInstant(entry.retry_due_monotonic_ms)
 
+    # The owning worker calls this between ticks. A finite cap bounds how long
+    # a change to the wall clock can go unnoticed without a command wake-up.
+    def _next_wait_ms(self, max_wait: Duration) -> int:
+
+        utc_ms: int = self.clock.now_utc().epoch_ms
+        monotonic_ms: int = self.clock.now_monotonic().value_ms
+        wait_ms: int = max_wait.value_ms
+        for entry in self.schedules:
+            if not entry.has_next and not entry.has_retry:
+                continue
+            job: Job | None = self.registry.find(entry.job_id)
+            if job is None or not job.enabled:
+                continue
+            deadline_ms: int = entry.next_time_ms
+            now_ms: int = utc_ms
+            if entry.has_retry:
+                deadline_ms = entry.retry_due_monotonic_ms
+                now_ms = monotonic_ms
+            elif entry.time_domain == "monotonic":
+                now_ms = monotonic_ms
+            remaining_ms: int = deadline_ms - now_ms
+            if remaining_ms <= 0:
+                return 0
+            if remaining_ms < wait_ms:
+                wait_ms = remaining_ms
+        return wait_ms
+
     def tick(self) -> TickResult:
+
+        return self._tick_with_stop(_no_stop_requested)
+
+    # The owning worker can observe a stop request without sharing scheduler
+    # state. The predicate must be nonblocking and must not mutate the scheduler.
+    def _tick_with_stop(self, stop_requested: () -> bool) -> TickResult:
 
         self._require_not_emitting("cannot tick during event delivery")
         if self.state_value != STATE_RUNNING:
@@ -418,6 +459,10 @@ class Scheduler:
                         self._emit_job_event(EVENT_SCHEDULED, scheduled.job_id, scheduled.time_domain, True, scheduled.next_time_ms)
                     continue
 
+            if stop_requested():
+                self.stop()
+                break
+
             if due.catch_up:
                 result.catch_up_dispatched += 1
             if due.retry:
@@ -456,6 +501,9 @@ class Scheduler:
             if self.state_value == STATE_STOPPING:
                 self.state_value = STATE_STOPPED
                 self._emit_scheduler_event(EVENT_SCHEDULER_STOPPED)
+                break
+            if stop_requested():
+                self.stop()
                 break
 
             current_optional: ScheduledEntry | None = self.schedule_by_id.get(due.job_id)

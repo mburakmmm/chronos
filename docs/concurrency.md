@@ -38,15 +38,15 @@ Nox 2.1.111 provides `Channel.wait(ms)` for a cooperative bounded timeout. A pro
 
 ## Background scheduling
 
-Background mode remains deferred. The wait/wake and command transport primitives are now verified, but a production mode may be added only after all of the following are integrated and demonstrated on both claimed backends:
+The [worker ownership proof](../proofs/background_scheduler_ownership.nox) creates the actual `Scheduler`, `FakeClock`, `Job` instances and callback state inside a single task. Two capacity-one channels carry command data and scalar replies. One caller waits for each reply before sending another request. The proof covers startup acknowledgement, add, duplicate rejection, inspect, remove, an exact fake-clock deadline, stop acknowledgement and joining the task without dispatching the pending job. It passed on macOS arm64 with Nox 2.2.126 and 2.2.174 on LLVM and QBE. `python3 scripts/verify.py` reruns it on the CI toolchain.
 
-- one worker owns all mutable scheduler/job state;
-- add/remove/inspect commands have a bounded request/response contract;
-- newly earlier jobs and cancellation wake and recompute the deadline;
-- the worker task has bounded, observable startup and shutdown;
-- explicit behavior for callbacks still running during shutdown.
+The [worker wake proof](../proofs/background_scheduler_wake.nox) uses `SystemClock` and `Channel.wait(ms)`. The command channel wakes a waiting worker for an earlier registration or removal. The worker recomputes the wait after either change and calls `tick()` when the wait expires. A fake-clock check covers clock jumps, due work, completed and disabled jobs, monotonic retries and the largest supported deadline. The wait is the shortest eligible remaining duration, capped so UTC changes are rechecked even without a command. Each timestamp is compared against its own clock. The proof passed on macOS arm64 on LLVM and QBE with Nox 2.2.126 and 2.2.174.
 
-Until then, manual tick is the supported portable lifecycle.
+The [worker lifecycle proof](../proofs/background_scheduler_lifecycle.nox) verifies the single-producer command contract. The caller reserves one slot before it sends a command. Admission returns immediately when that slot is occupied, regardless of whether the request is queued or running. A response timeout leaves the original request in flight. The caller can collect its late reply once or observe terminal worker completion. A terminal failure reports a fixed status. Without a reply, the caller has no confirmation that the command took effect and must avoid an automatic retry.
+
+Stop uses a separate capacity-one channel, so it can take priority over a full command queue. The scheduler checks readiness before dispatch and after recording the current callback's outcome. In the proof a callback is active when the stop request arrives. The callback returns, the worker joins, and the second due callback never starts. A non-returning synchronous callback can still delay shutdown indefinitely. These checks passed on macOS arm64 with Nox 2.2.126 and 2.2.174 on LLVM and QBE. The proof also covers a buffered command at stop and a worker fault without a fabricated acknowledgement.
+
+The unreleased [experimental worker](api.md#chronosbackground--experimental-unreleased) combines these contracts with `SystemClock`. It accepts UTC one-shots and monotonic delays. The caller owns one session and keeps its control calls sequential. A stop signal has a reserved wake-up slot, so a pending command cannot block stop admission. The worker checks stop before dispatch and after callback outcome recording. `wait(timeout)` bounds the caller's observation. It can return while a factory or callback is still active. The stable scheduler uses manual tick.
 
 ## Shutdown contract
 

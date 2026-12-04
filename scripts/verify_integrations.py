@@ -124,6 +124,8 @@ def verify_consumer(workspace: Path, alias: str, package: Path, revision: str) -
         ("examples/poll.nox", "main.nox", "before 0\nran notify.once scheduled 1250\nafter 1 True"),
         ("examples/cron_utc.nox", "cron_demo.nox", "2024-01-01 09:00:00 UTC\n2024-02-29 00:00:00 UTC"),
         ("examples/fixed_delay.nox", "fixed_delay_demo.nox", "cleanup 540\nnext monotonic deadline 590\nearly dispatches 0\ncleanup 590"),
+        ("examples/background.nox", "background_demo.nox", "ran reminder\nbackground example ok"),
+        ("proofs/background_api_contract.nox", "background_contract.nox", "background package API ok"),
         ("tests/api_contract_test.nox", "api_contract.nox", ""),
     )
     for source, filename, _ in cases:

@@ -1,0 +1,101 @@
+import nox.test
+from chronos.clock import FakeClock
+from chronos.errors import DuplicateJobError, JobNotFoundError
+from chronos.job import JobContext, make_utc_job
+from chronos.scheduler import Scheduler
+from chronos.time import Duration, UtcInstant
+from chronos.trigger import OnceTrigger
+
+class SchedulerCommand:
+    kind: str
+    job_id: str
+    milliseconds: int
+
+    def __init__(self, kind: str, job_id: str, milliseconds: int) -> None:
+        self.kind = kind
+        self.job_id = job_id
+        self.milliseconds = milliseconds
+
+class HandlerCounter:
+    count: int
+
+    def __init__(self) -> None:
+        self.count = 0
+
+def count_runs(counter: HandlerCounter) -> (JobContext) -> None:
+    def handle(context: JobContext) -> None:
+        counter.count += 1
+
+    return handle
+
+# Exactly one caller sends one request at a time. The worker owns the clock,
+# jobs and callbacks. Only command data and scalar results cross the channels.
+async def own_scheduler(commands: Channel[SchedulerCommand], replies: Channel[int]) -> int:
+    clock: FakeClock = FakeClock(1000, 0)
+    scheduler: Scheduler = Scheduler(clock, 2)
+    counter: HandlerCounter = HandlerCounter()
+    scheduler.start()
+    await replies.send(0)
+    while commands.wait(5000):
+        command: SchedulerCommand = await commands.recv()
+        result: int = 0
+        try:
+            if command.kind == "add":
+                trigger: OnceTrigger = OnceTrigger(UtcInstant(command.milliseconds))
+                scheduler.add(make_utc_job(command.job_id, command.job_id, trigger, count_runs(counter), True, clock.now_utc(), []))
+            elif command.kind == "remove":
+                scheduler.remove(command.job_id)
+            elif command.kind == "inspect":
+                next: UtcInstant | None = scheduler.next_run_utc(command.job_id)
+                if next is None:
+                    result = -1
+                else:
+                    result = next.epoch_ms
+            elif command.kind == "advance":
+                clock.advance(Duration(command.milliseconds))
+                result = scheduler.tick().dispatched()
+            elif command.kind == "stop":
+                scheduler.stop()
+                await replies.send(0)
+                return counter.count
+        except DuplicateJobError:
+            result = -2
+        except JobNotFoundError:
+            result = -3
+        await replies.send(result)
+    scheduler.stop()
+    return -1
+
+async def run() -> None:
+    commands: Channel[SchedulerCommand] = Channel[SchedulerCommand](1)
+    replies: Channel[int] = Channel[int](1)
+    worker: Task[int] = spawn own_scheduler(commands, replies)
+    nox.test.assert_true(replies.wait(5000), "worker acknowledges startup")
+    nox.test.assert_eq_int(await replies.recv(), 0, "worker started")
+    await commands.send(SchedulerCommand("add", "first", 1020))
+    nox.test.assert_eq_int(await replies.recv(), 0, "add is acknowledged")
+    await commands.send(SchedulerCommand("add", "first", 1030))
+    nox.test.assert_eq_int(await replies.recv(), -2, "duplicate has a bounded error reply")
+    await commands.send(SchedulerCommand("inspect", "first", 0))
+    nox.test.assert_eq_int(await replies.recv(), 1020, "duplicate leaves original deadline")
+    await commands.send(SchedulerCommand("add", "removed", 1010))
+    nox.test.assert_eq_int(await replies.recv(), 0, "earlier job is registered")
+    await commands.send(SchedulerCommand("remove", "removed", 0))
+    nox.test.assert_eq_int(await replies.recv(), 0, "remove is acknowledged")
+    await commands.send(SchedulerCommand("inspect", "removed", 0))
+    nox.test.assert_eq_int(await replies.recv(), -3, "removed job is unavailable")
+    await commands.send(SchedulerCommand("advance", "", 19))
+    nox.test.assert_eq_int(await replies.recv(), 0, "no early or removed callback")
+    await commands.send(SchedulerCommand("advance", "", 1))
+    nox.test.assert_eq_int(await replies.recv(), 1, "exact deadline runs once")
+    await commands.send(SchedulerCommand("inspect", "first", 0))
+    nox.test.assert_eq_int(await replies.recv(), -1, "one-shot has no next run")
+    await commands.send(SchedulerCommand("add", "pending", 1040))
+    nox.test.assert_eq_int(await replies.recv(), 0, "pending callback is registered")
+    await commands.send(SchedulerCommand("stop", "", 0))
+    nox.test.assert_eq_int(await replies.recv(), 0, "stop is acknowledged")
+    nox.test.assert_eq_int(await worker, 1, "joined worker ran exactly one callback")
+    print("background-scheduler-ownership-ok")
+
+main_task: Task[None] = spawn run()
+await main_task

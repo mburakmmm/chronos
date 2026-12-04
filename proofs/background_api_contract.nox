@@ -1,0 +1,76 @@
+import nox.test
+import nox.time
+from chronos.background import BackgroundReply, BackgroundRequest, BackgroundScheduler, start_background
+from chronos.job import JobContext
+from chronos.time import Duration
+
+def handler(context: JobContext) -> None:
+    if context.job_id == "immediate":
+        raise ValueError("private test payload")
+
+def gated_factory(gate: Channel[int]) -> () -> (JobContext) -> None:
+    def build() -> (JobContext) -> None:
+        if not gate.wait(5000):
+            raise ValueError("test gate did not open")
+        return handler
+
+    return build
+
+def failing_factory(gate: Channel[int]) -> () -> (JobContext) -> None:
+    def build() -> (JobContext) -> None:
+        gate.wait(5000)
+        raise ValueError("private startup payload")
+
+    return build
+
+async def verify_worker() -> None:
+    timeout: Duration = Duration(5000)
+    gate: Channel[int] = Channel[int](1)
+    worker: BackgroundScheduler = start_background(gated_factory(gate), 3)
+    request: BackgroundRequest = BackgroundRequest("after", "immediate", 0)
+    nox.test.assert_eq_str(await spawn worker.submit(request), "accepted", "startup accepts a bounded command")
+    request.job_id = "mutated"
+    nox.test.assert_eq_str((await spawn worker.collect(Duration(0))).status, "pending", "timeout preserves the reservation")
+    nox.test.assert_eq_str(await spawn worker.submit(request), "busy", "second command cannot enter the mailbox")
+    await gate.send(1)
+    nox.test.assert_eq_str((await spawn worker.collect(timeout)).status, "ok", "late reply arrives once")
+    nox.test.assert_eq_str((await spawn worker.collect(Duration(0))).status, "empty", "late reply is consumed")
+
+    nox.test.assert_eq_str(await spawn worker.submit(BackgroundRequest("inspect", "immediate")), "accepted", "inspect the admitted snapshot")
+    observed: BackgroundReply = await spawn worker.collect(timeout)
+    nox.test.assert_true(observed.completed, "zero delay executes with a single registration clock sample")
+    nox.test.assert_eq_str(observed.time_domain, "monotonic", "elapsed jobs expose monotonically based deadlines")
+    nox.test.assert_eq_str(observed.outcome, "failed", "handler failure does not terminate the worker")
+    nox.test.assert_eq_str(observed.error_category, "handler-error", "handler diagnostics are redacted")
+
+    deadline: int = nox.time.now_ms() + 60000
+    nox.test.assert_eq_str(await spawn worker.submit(BackgroundRequest("at", "future", deadline)), "accepted", "add UTC job")
+    calendar: BackgroundReply = await spawn worker.collect(timeout)
+    nox.test.assert_eq_str(calendar.time_domain, "utc", "calendar jobs expose UTC deadlines")
+    next_ms: int | None = calendar.next_ms
+    nox.test.assert_true(next_ms is not None and next_ms == deadline, "UTC deadline keeps millisecond precision")
+    nox.test.assert_eq_str(await spawn worker.submit(BackgroundRequest("at", "future", deadline)), "accepted", "duplicate is handled by the worker")
+    nox.test.assert_eq_str((await spawn worker.collect(timeout)).status, "duplicate", "duplicate gets a safe reply")
+    nox.test.assert_eq_str(await spawn worker.submit(BackgroundRequest("remove", "future")), "accepted", "cancel job")
+    nox.test.assert_eq_str((await spawn worker.collect(timeout)).status, "ok", "cancellation is acknowledged")
+    nox.test.assert_eq_str(await spawn worker.submit(BackgroundRequest("inspect", "future")), "accepted", "inspect removed job")
+    nox.test.assert_eq_str((await spawn worker.collect(timeout)).status, "not-found", "removed job is unavailable")
+    nox.test.assert_eq_str(await spawn worker.submit(BackgroundRequest("inspect", "invalid job id")), "invalid-request", "invalid selector is rejected before enqueue")
+
+    await spawn worker.stop()
+    await spawn worker.stop()
+    nox.test.assert_true(worker.wait(timeout), "worker exit is observable")
+    nox.test.assert_eq_str(await spawn worker.join(), "stopped", "stop joins with a fixed result")
+    nox.test.assert_eq_str(await spawn worker.submit(request), "closed", "stop closes admission")
+
+    failure_gate: Channel[int] = Channel[int](1)
+    failed: BackgroundScheduler = start_background(failing_factory(failure_gate), 1)
+    nox.test.assert_eq_str(await spawn failed.submit(request), "accepted", "one command can be buffered before startup failure")
+    await failure_gate.send(1)
+    nox.test.assert_true(failed.wait(timeout), "failed startup terminates")
+    nox.test.assert_eq_str((await spawn failed.collect(timeout)).status, "worker-failed", "unanswered command reports terminal failure")
+    nox.test.assert_eq_str(await spawn failed.join(), "worker-failed", "startup errors expose only a safe category")
+
+main_task: Task[None] = spawn verify_worker()
+await main_task
+print("background package API ok")

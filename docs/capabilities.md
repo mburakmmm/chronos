@@ -54,6 +54,9 @@ The documented suspend behavior of `Instant` differs by platform, while `boot_ms
 | `Task.cancel()` | Cooperative; observed at an `await` point | verified on LLVM/QBE |
 | `Channel[T]` | Typed bounded/rendezvous channel | bounded channel verified on LLVM/QBE |
 | `Channel.wait(ms)` | Cooperative bounded timeout/wake | background-command proof verified on LLVM/QBE |
+| `spawn` with command and reply channels | [Scheduler ownership proof](../proofs/background_scheduler_ownership.nox) creates the scheduler, clock and callbacks in the task and joins after stop acknowledgement | Verified locally on macOS arm64, LLVM/QBE, with Nox 2.2.126 and 2.2.174 |
+| Command wake and timeout | [Worker wake proof](../proofs/background_scheduler_wake.nox) recalculates after add/remove and ticks after the real wait expires. A separate probe verifies `Channel.wait(0)` readiness | Wake proof verified locally with 2.2.126 and 2.2.174; zero-timeout probe verified with 2.2.126, both on macOS arm64 and LLVM/QBE |
+| Shutdown while a synchronous handler is active | [Worker lifecycle proof](../proofs/background_scheduler_lifecycle.nox) uses separate stop and command channels, `Task.wait(ms)` for a bounded observation, and an atomic flag in the fixture to confirm callback entry | Verified locally on macOS arm64, LLVM/QBE, with Nox 2.2.126 and 2.2.174 |
 | LLVM scheduler | Multi-core M:N work-stealing | two-worker sleep probe allowed fast task to progress |
 | QBE scheduler | Single-threaded cooperative | task-local sleep and channel wake both allowed the peer task to progress on 2.1.98 |
 | Class-valued channel messages | `Channel[BackgroundCommand]` command transport | verified on LLVM/QBE with Nox 2.1.98 |

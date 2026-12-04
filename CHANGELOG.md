@@ -4,6 +4,10 @@ All notable changes to Chronos will be documented in this file.
 
 The project uses Semantic Versioning, including explicit documentation of breaking changes during the `0.x` series.
 
+## Unreleased
+
+- Add the experimental hosted `chronos.background` worker for UTC one-shots and monotonic delays. It owns its scheduler and callback state, reserves one command slot per session and supports cooperative stop and join.
+
 ## 1.0.0 — 2026-12-02
 
 - Freeze the documented manual scheduler API for Chronos 1.0. Extend the external consumer contract to cover structural clocks and triggers, event timestamps, typed cron/listener errors and fixed-delay completion anchoring.

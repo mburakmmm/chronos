@@ -2,12 +2,12 @@
 
 Status: Stable core API for Chronos 1.0.0.
 
-This document is the authoritative Chronos API allowlist. Nox 2.2.126 supports opt-in `__all__` enforcement, used by `handler_registry` and `persistent_scheduler`. Other internal imports may still be reachable. Applications pinned to an earlier development commit should follow the [migration guide](migration-guide.md).
+This document is the authoritative Chronos API allowlist. Nox 2.2.126 supports opt-in `__all__` enforcement, used by `background`, `handler_registry` and `persistent_scheduler`. Other internal imports may still be reachable. Applications pinned to an earlier development commit should follow the [migration guide](migration-guide.md).
 
 ## Stability labels
 
 - **Stable:** the frozen 1.0 surface below. From 1.0 onward, incompatible changes to its documented signatures or guarantees require a major release.
-- **Experimental:** supported and tested for the current `0.x` development line, but may change with an explicitly documented `0.x` migration.
+- **Experimental:** tested in the documented configuration and subject to change with migration notes.
 - **Deprecated:** still supported temporarily, with a documented replacement and removal target. There are no Deprecated names today.
 - **Internal:** implementation detail with no compatibility promise. This includes names outside the supported surface, leading-underscore helpers, mutable implementation storage, and everything under `proofs/` and `benchmarks/`.
 
@@ -54,7 +54,22 @@ The frozen surface covers the manually driven, in-process scheduler. Each entry 
 | Scheduler and observability | `Scheduler`, `TickResult`, `ChronosEvent` and the documented `EVENT_*` constants |
 | Core error types | `ChronosError`, `InvalidDurationError`, `TimeRangeError`, `CronParseError`, `CronSearchLimitError`, `InvalidJobError`, `DuplicateJobError`, `JobNotFoundError`, `SchedulerStateError`, `InvalidPolicyError`, `InvalidEventError`, `EventListenerLimitError` |
 
-Supported names outside this table remain Experimental. This includes optional persistence and timezone APIs, framework examples, and the compatibility `_with_policies` factories. The 1.0 release still requires the remaining verification and release gates. [Release roadmap](roadmap.md)
+Supported names outside this table remain Experimental. This includes the background worker, optional persistence and timezone APIs, framework examples, and the compatibility `_with_policies` factories. [Release roadmap](roadmap.md)
+
+## `chronos.background` — Experimental, unreleased
+
+`start_background(factory, max_jobs) -> BackgroundScheduler` launches one hosted Nox task. `factory` has type `() -> (JobContext) -> None`. It runs inside the worker and returns one trusted handler. The handler can route by `JobContext.job_id` and can build and retain state in the factory. `max_jobs` is 1–10,000. Job creation, callback execution and state inspection all run inside the worker. The caller must serialize calls to a session and await each control operation. Use `await spawn worker.submit(...)` and the same form for `collect`, `stop` and `join`.
+
+| `BackgroundRequest(action, job_id, milliseconds=0)` action | Meaning |
+|---|---|
+| `at` | Schedule a UTC epoch millisecond. A time already past at registration is retained as completed without invoking the handler. |
+| `after` | Schedule a monotonic delay in milliseconds from worker registration. Zero is eligible immediately. |
+| `remove` | Remove a registered job and its retained state. |
+| `inspect` | Retrieve a snapshot. |
+
+`submit(request)` returns `accepted`, `busy`, `closed` or `invalid-request`. `accepted` reserves the only request slot and snapshots the request fields. `collect(timeout)` takes a `Duration` and returns `BackgroundReply`. The `status` is `ok`, `invalid-request`, `duplicate`, `not-found`, `pending`, `empty`, `stopped` or `worker-failed`. `pending` means the caller can collect again. The same command remains in flight. If the task terminates before replying, `stopped` or `worker-failed` gives no confirmation of the command's effect. `ok` from add or inspect includes `time_domain`, optional `next_ms`, `completed`, `outcome` and `error_category`. The worker retains at most the latest outcome per registered job. Remove completed jobs to reuse their IDs and release capacity.
+
+`stop()` requests cooperative shutdown and closes admission. `wait(timeout)` synchronously checks for task completion within a `Duration`. `join()` awaits the terminal `stopped` or `worker-failed` status. A non-returning factory or callback can delay shutdown indefinitely. Each session runs callbacks sequentially. The worker is in-memory and schedules one-shots and delays. [Concurrent execution details](concurrency.md#background-scheduling) · [Runnable example](../examples/background.nox)
 
 ## `chronos.errors`
 

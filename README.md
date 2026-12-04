@@ -41,7 +41,7 @@ Distributed workflows, operating-system cron replacement, and remote task queues
 | Compiler-enforced API visibility | Opt-in | `handler_registry` and `persistent_scheduler` enforce their `__all__` export lists |
 | Nyx/Aether integration examples | Verified separately | Request-driven manual polling; no core dependency or background claim |
 | Nox package dependency consumption | Experimental | Git dependency with canonical or custom aliases on Nox 2.2.126 |
-| Background scheduler | Deferred | Runtime primitives are proven; full worker ownership is not |
+| Background scheduler | Experimental, unreleased | Hosted one-shot and delay worker in the development branch. [API and example](docs/api.md#chronosbackground--experimental-unreleased) |
 | IANA zoned cron | Experimental | Optional version-pinned, application-generated rules for the single-owner persistent scheduler |
 | SQLite definition store | Experimental | Single-owner, revision-checked adapter |
 | Persistent scheduler | Experimental | Application-driven polling for watched UTC one-shot, UTC cron and opt-in IANA zoned cron definitions |

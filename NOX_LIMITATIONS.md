@@ -4,6 +4,32 @@ This file tracks compiler/runtime behavior encountered while implementing Chrono
 
 Original observations used Nox 2.1.0 on macOS arm64. Chronos CI now pins Nox 2.2.126.
 
+## Evidence summary
+
+The version in each row is the evidence for that group. The background-worker audit on Nox 2.2.174 targeted NXL-011 through NXL-015.
+
+| Entries | Current evidence |
+|---|---|
+| NXL-001 | The representative proof and production model passed on 2.2.126. The exact original failure remains unreproduced. |
+| NXL-002–005 and NXL-007–010 | The retained proofs or updated production paths passed on 2.2.126. The historical notes give the specific inputs and older results. |
+| NXL-006 | Documented cooperative runtime behavior. The await and explicit checkpoint proofs passed on 2.2.126. |
+| NXL-011 | Reproduced on 2.2.126 and 2.2.174. The return-path checker rejects a literal infinite loop whose body returns. |
+| NXL-012 | Reproduced on 2.2.126 and 2.2.174. An optional callable alias remains non-callable after a `None` guard. |
+| NXL-013 | Reproduced on 2.2.126 and 2.2.174. The compiler reserves the class method name `release` for generated code. |
+| NXL-014 | Reproduced on 2.2.126 and 2.2.174. A direct callable parameter is rejected for a spawned async function. |
+| NXL-015 | Reproduced on 2.2.126 and 2.2.174. A protocol named in `__all__` is rejected on import. |
+
+### Rechecking the recorded evidence
+
+Run these commands from the Chronos checkout with the documented compiler. `NOXC` can point to a specific Nox binary. Each script exercises LLVM and QBE.
+
+| Entries | Command and expected result |
+|---|---|
+| NXL-001–008 and NXL-010 | `python3 scripts/verify.py` passes on 2.2.126. This checks the retained positive examples, documented cancellation behavior and expected private-import rejections. The NXL-001 proof uses a representative program. |
+| NXL-007 | `python3 scripts/reproduce_package_alias.py` prints `7` for the canonical and renamed consumers on both backends with 2.2.126. |
+| NXL-009 | `python3 scripts/verify_persistence.py` passes on 2.2.126. The SQLite transaction proof checks the embedded NUL with output `3 0 3`. |
+| NXL-011–015 | Save the snippets or create the stated fixture and run the entry's commands. Compare the diagnostic to the recorded result on each backend. |
+
 ## Nox 2.2.126 integration audit — 2026-11-30
 
 | Entry | Result and Chronos integration |
@@ -293,6 +319,88 @@ Status: retained reproducer passes on 2.2.70 and 2.2.107 LLVM/QBE.
 `proofs/limitations/list_parameter_closure.nox` returns a closure that captures and appends to a `list[str]` parameter. On the original baseline, `noxc check` passed but both code generators rejected the program with the generic unsupported-construct diagnostic.
 
 Chronos uses a class instance to hold captured test state. Verify a fix by running the retained reproducer on both backends and checking that it prints `recorded`.
+
+## NXL-011 — return-path checking treats a literal `while True` as fall-through
+
+Status: reproduced with Nox 2.2.126 and 2.2.174 on macOS arm64. Affected stage is type checking. Save this program as `loop_return.nox` and run `noxc check --backend llvm loop_return.nox` and `noxc check --backend qbe loop_return.nox`.
+
+```nox
+def value() -> int:
+    while True:
+        return 7
+
+print(value())
+```
+
+The function should return `7`. Both checks report `MissingReturn`, including the equivalent `async def` with a spawned caller. The worker uses `break` for the stop command and returns once after running scheduler shutdown outside the loop. To verify a compiler change, check and run the original program on LLVM and QBE and confirm that it prints `7`.
+
+## NXL-012 — optional callable aliases cannot be called after a `None` guard
+
+Status: reproduced on Nox 2.2.126 and 2.2.174, macOS arm64, LLVM and QBE. Affected stages are parsing and type checking.
+
+Save this program as `optional_callable.nox` and run `noxc check --backend llvm optional_callable.nox` and `noxc check --backend qbe optional_callable.nox`.
+
+```nox
+type StopCheck = () -> bool
+
+def run(check: StopCheck | None) -> bool:
+    if check is None:
+        return False
+    return check()
+```
+
+Expected behavior is for the `None` guard to leave a callable on the second path. Both checks report `TypeMismatch` with `'check' is not a function and cannot be called`. The control using `StopCheck` without `| None` passes. The inline form `(() -> bool) | None` also fails, at the `|` token with `expected '->'`.
+
+Chronos uses a required stop predicate and passes an always-false predicate from manual `tick()`. This adds predicate calls at dispatch boundaries. To verify a fix, compile and run both a `None` call and a real predicate call on LLVM and QBE, and check that the two paths return their expected values.
+
+## NXL-013 — `release` is reserved as a class method name
+
+Status: compiler naming restriction reproduced on Nox 2.2.126 and 2.2.174, macOS arm64, LLVM and QBE. Affected stage is type checking.
+
+Save this program as `release_method.nox` and run `noxc check --backend llvm release_method.nox` and `noxc check --backend qbe release_method.nox`.
+
+```nox
+class Slot:
+    def release(self) -> None:
+        pass
+```
+
+The compiler reports `DuplicateDefinition` and identifies the generated `Slot_release` function as the reason the name is reserved. Renaming the method to `finish` passes both checks on both versions. Chronos uses `finish` for the reservation; the workaround changes the name only. If the reservation is lifted upstream, compile a class with a callable `release` method and verify it runs and the compiler-managed object lifetime still works on both backends.
+
+## NXL-014 — async task parameters reject direct callable types
+
+Status: reproduced on Nox 2.2.126 and 2.2.174, macOS arm64, LLVM and QBE. Failure occurs during type checking before task argument packing.
+
+Save as `direct_factory.nox` and run `noxc check --backend llvm direct_factory.nox` and `noxc check --backend qbe direct_factory.nox`.
+
+```nox
+def make() -> int:
+    return 7
+
+async def work(factory: () -> int) -> int:
+    return factory()
+
+task: Task[int] = spawn work(make)
+print(await task)
+```
+
+The program would print `7` with callable argument support. Both checks report `TypeMismatch` and identify `factory` as an unsupported packed parameter type. A hosted class with a callable field succeeds on both backends. Chronos passes an internal setup object and invokes its factory inside the worker. To verify a compiler change, compile and run the direct program on both backends.
+
+## NXL-015 — `__all__` rejects protocol names
+
+Status: reproduced on Nox 2.2.126 and 2.2.174, macOS arm64, LLVM and QBE. Failure occurs while checking the importing module.
+
+In a package named `probe` with `main.nox` as the entry, use the following `api.nox`:
+
+```nox
+__all__: list[str] = ["Hook"]
+
+protocol Hook:
+    def check(self) -> bool:
+        pass
+```
+
+Put `from probe.api import Hook` in `main.nox`. Run `noxc check --backend llvm main.nox` and `noxc check --backend qbe main.nox`. The expected import is the named protocol. Both checks report `UndefinedFunction` and state that `Hook` is not a defined function or class. Chronos exposes a typed factory signature and keeps the background module's allowlist on its functions and classes. To verify a fix, check that both backends accept the exported protocol and reject an omitted private declaration.
 
 ## New entry template
 

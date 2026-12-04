@@ -1,0 +1,130 @@
+import nox.atomic
+import nox.test
+import nox.time
+from nox.atomic import AtomicBool
+from chronos.clock import FakeClock
+from chronos.job import JobContext, make_utc_job
+from chronos.scheduler import STATE_RUNNING, Scheduler, TickResult
+from chronos.time import UtcInstant
+from chronos.trigger import OnceTrigger
+
+WORKER_FAILED: int = -1
+
+# The sole producer owns this reservation from admission until a reply or
+# terminal task result. Waiting for a reply does not release the reservation.
+class CommandSlot:
+    occupied: bool
+
+    def __init__(self) -> None:
+        self.occupied = False
+
+    def reserve(self) -> bool:
+        if self.occupied:
+            return False
+        self.occupied = True
+        return True
+
+    def finish(self) -> None:
+        self.occupied = False
+
+def stop_ready(stop: Channel[int]) -> () -> bool:
+    def ready() -> bool:
+        return stop.wait(0)
+
+    return ready
+
+def blocking_handler(active: AtomicBool, stop: Channel[int]) -> (JobContext) -> None:
+    def handle(context: JobContext) -> None:
+        active.store(True)
+        if not stop.wait(5000):
+            raise ValueError("stop was not sent during the callback")
+
+    return handle
+
+def later_handler(context: JobContext) -> None:
+    pass
+
+async def lifecycle_worker(commands: Channel[str], replies: Channel[int], stop: Channel[int], active_handle: int) -> int:
+    clock: FakeClock = FakeClock(1000, 0)
+    scheduler: Scheduler = Scheduler(clock, 2)
+    active: AtomicBool = nox.atomic.from_bool_handle(active_handle)
+    should_stop: () -> bool = stop_ready(stop)
+    succeeded: int = 0
+    try:
+        now: UtcInstant = clock.now_utc()
+        scheduler.add(make_utc_job("a-active", "Active", OnceTrigger(now), blocking_handler(active, stop), True, now, []))
+        scheduler.add(make_utc_job("b-later", "Later", OnceTrigger(now), later_handler, True, now, []))
+        scheduler.start()
+        while not should_stop():
+            ready: int = stop.wait_any(commands, 5000)
+            if ready == 0:
+                break
+            if ready < 0:
+                raise ValueError("lifecycle proof received no command")
+            command: str = await commands.recv()
+            if command != "tick":
+                raise ValueError("synthetic private worker failure")
+            result: TickResult = scheduler._tick_with_stop(should_stop)
+            succeeded += result.succeeded
+            await replies.send(succeeded)
+    except Exception:
+        succeeded = WORKER_FAILED
+    if scheduler.state() == STATE_RUNNING:
+        scheduler.stop()
+    return succeeded
+
+def wait_for_handler(active: AtomicBool) -> bool:
+    # The fixture observes a synchronous callback from its caller task.
+    for _ in range(1000):
+        if active.load():
+            return True
+        nox.time.sleep_ms(5)
+    return False
+
+async def verify_stop() -> None:
+    commands: Channel[str] = Channel[str](1)
+    replies: Channel[int] = Channel[int](1)
+    stop: Channel[int] = Channel[int](1)
+    active: AtomicBool = nox.atomic.new_bool(False)
+    slot: CommandSlot = CommandSlot()
+    nox.test.assert_true(slot.reserve(), "first command is admitted")
+    await commands.send("tick")
+    nox.test.assert_true(not slot.reserve(), "full queue rejects admission immediately")
+    worker: Task[int] = spawn lifecycle_worker(commands, replies, stop, active.handle)
+    nox.test.assert_true(wait_for_handler(active), "stop is sent while the callback is running")
+    nox.test.assert_true(not replies.wait(10), "caller can time out while a command is in flight")
+    nox.test.assert_true(not slot.reserve(), "timeout does not admit a conflicting retry")
+    await stop.send(1)
+    nox.test.assert_true(worker.wait(5000), "stop joins after the active callback returns")
+    nox.test.assert_eq_int(await worker, 1, "later callback in the same tick never starts")
+    nox.test.assert_true(replies.wait(0), "the timed-out command still has a reply")
+    nox.test.assert_eq_int(await replies.recv(), 1, "late reply reports the original result once")
+    nox.test.assert_true(not replies.wait(0), "late reply is consumed exactly once")
+    slot.finish()
+    active.free()
+
+async def verify_unhandled_command(command: str, stop_first: bool, expected_exit: int) -> None:
+    commands: Channel[str] = Channel[str](1)
+    replies: Channel[int] = Channel[int](1)
+    stop: Channel[int] = Channel[int](1)
+    active: AtomicBool = nox.atomic.new_bool(False)
+    slot: CommandSlot = CommandSlot()
+    nox.test.assert_true(slot.reserve(), "the proof admits one request")
+    await commands.send(command)
+    if stop_first:
+        await stop.send(1)
+    worker: Task[int] = spawn lifecycle_worker(commands, replies, stop, active.handle)
+    nox.test.assert_true(worker.wait(5000), "terminal worker status is observable")
+    nox.test.assert_eq_int(await worker, expected_exit, "stop takes priority and faults have a fixed status")
+    nox.test.assert_true(not replies.wait(0), "terminal worker does not fabricate a command acknowledgement")
+    nox.test.assert_true(not active.load(), "stop or fault does not dispatch jobs")
+    slot.finish()
+    active.free()
+
+stop_proof: Task[None] = spawn verify_stop()
+await stop_proof
+stop_priority_proof: Task[None] = spawn verify_unhandled_command("tick", True, 0)
+await stop_priority_proof
+failure_proof: Task[None] = spawn verify_unhandled_command("fault", False, WORKER_FAILED)
+await failure_proof
+print("background-scheduler-lifecycle-ok")

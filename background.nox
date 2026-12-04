@@ -1,0 +1,186 @@
+from chronos.errors import DuplicateJobError, InvalidDurationError, InvalidJobError, JobNotFoundError, TimeRangeError
+from chronos.job import MAX_JOB_ID_BYTES, Job, JobContext, _validate_identifier, make_monotonic_job, make_utc_job
+from chronos.registry import MAX_REGISTRY_JOBS
+from chronos.scheduler import STATE_RUNNING, Scheduler
+from chronos.system_clock import SystemClock
+from chronos.time import Duration, MonotonicInstant, UtcInstant
+from chronos.trigger import DelayTrigger, OnceTrigger
+
+__all__: list[str] = ["BackgroundRequest", "BackgroundReply", "BackgroundScheduler", "start_background"]
+
+class BackgroundRequest:
+    action: str
+    job_id: str
+    milliseconds: int
+
+    def __init__(self, action: str, job_id: str, milliseconds: int = 0) -> None:
+        self.action = action
+        self.job_id = job_id
+        self.milliseconds = milliseconds
+
+class BackgroundReply:
+    status: str
+    time_domain: str
+    next_ms: int | None
+    completed: bool
+    outcome: str
+    error_category: str
+
+    def __init__(self, status: str, time_domain: str = "", next_ms: int | None = None, completed: bool = False, outcome: str = "", error_category: str = "") -> None:
+        self.status = status
+        self.time_domain = time_domain
+        self.next_ms = next_ms
+        self.completed = completed
+        self.outcome = outcome
+        self.error_category = error_category
+
+class WorkerSetup:
+    factory: () -> (JobContext) -> None
+    max_jobs: int
+
+    def __init__(self, factory: () -> (JobContext) -> None, max_jobs: int) -> None:
+        self.factory = factory
+        self.max_jobs = max_jobs
+
+class BackgroundScheduler:
+    _commands: Channel[BackgroundRequest]
+    _replies: Channel[BackgroundReply]
+    _stop_signal: Channel[int]
+    _worker: Task[str]
+    _pending: bool
+    _closing: bool
+
+    def __init__(self, commands: Channel[BackgroundRequest], replies: Channel[BackgroundReply], stop_signal: Channel[int], worker: Task[str]) -> None:
+        self._commands = commands
+        self._replies = replies
+        self._stop_signal = stop_signal
+        self._worker = worker
+        self._pending = False
+        self._closing = False
+
+    async def submit(self, request: BackgroundRequest) -> str:
+        if self._closing or self._worker.is_done():
+            return "closed"
+        if self._pending:
+            return "busy"
+        if request.action != "at" and request.action != "after" and request.action != "remove" and request.action != "inspect":
+            return "invalid-request"
+        try:
+            _validate_identifier("job ID", request.job_id, MAX_JOB_ID_BYTES)
+        except InvalidJobError:
+            return "invalid-request"
+        snapshot: BackgroundRequest = BackgroundRequest(request.action, request.job_id, request.milliseconds)
+        self._pending = True
+        await self._commands.send(snapshot)
+        return "accepted"
+
+    async def collect(self, timeout: Duration) -> BackgroundReply:
+        if not self._pending:
+            return BackgroundReply("empty")
+        wait_ms: int = timeout.value_ms
+        if self._worker.is_done():
+            wait_ms = 0
+        ready: bool = self._replies.wait(wait_ms)
+        if not ready:
+            if not self._worker.is_done():
+                return BackgroundReply("pending")
+            # Task completion may have raced with the response timeout.
+            ready = self._replies.wait(0)
+        if ready:
+            reply: BackgroundReply = await self._replies.recv()
+            self._pending = False
+            return reply
+        terminal: str = await self._worker
+        self._pending = False
+        return BackgroundReply(terminal)
+
+    async def stop(self) -> None:
+        if not self._closing:
+            self._closing = True
+            if not self._worker.is_done():
+                await self._stop_signal.send(1)
+                # The extra mailbox slot is reserved for this wake-up, even
+                # when the sole caller already has an accepted request.
+                await self._commands.send(BackgroundRequest("", ""))
+
+    def wait(self, timeout: Duration) -> bool:
+        return self._worker.wait(timeout.value_ms)
+
+    async def join(self) -> str:
+        return await self._worker
+
+def start_background(factory: () -> (JobContext) -> None, max_jobs: int) -> BackgroundScheduler:
+    if max_jobs < 1 or max_jobs > MAX_REGISTRY_JOBS:
+        raise InvalidJobError("background max jobs must be between 1 and 10000")
+    commands: Channel[BackgroundRequest] = Channel[BackgroundRequest](2)
+    replies: Channel[BackgroundReply] = Channel[BackgroundReply](1)
+    stop_signal: Channel[int] = Channel[int](1)
+    worker: Task[str] = spawn run_worker(commands, replies, stop_signal, WorkerSetup(factory, max_jobs))
+    return BackgroundScheduler(commands, replies, stop_signal, worker)
+
+def stop_ready(stop_signal: Channel[int]) -> () -> bool:
+    def requested() -> bool:
+        return stop_signal.wait(0)
+
+    return requested
+
+def inspect_job(scheduler: Scheduler, job_id: str) -> BackgroundReply:
+    job: Job = scheduler.registry.get(job_id)
+    domain: str = job.time_domain()
+    next_ms: int | None = None
+    if domain == "utc":
+        utc: UtcInstant | None = scheduler.next_run_utc(job_id)
+        if utc is not None:
+            next_ms = utc.epoch_ms
+    else:
+        monotonic: MonotonicInstant | None = scheduler.next_run_monotonic(job_id)
+        if monotonic is not None:
+            next_ms = monotonic.value_ms
+    return BackgroundReply("ok", domain, next_ms, scheduler.is_completed(job_id), job.last_status, job.last_error_category)
+
+def apply_request(scheduler: Scheduler, clock: SystemClock, handler: (JobContext) -> None, request: BackgroundRequest) -> BackgroundReply:
+    try:
+        if request.action == "at":
+            trigger: OnceTrigger = OnceTrigger(UtcInstant(request.milliseconds))
+            scheduler.add(make_utc_job(request.job_id, request.job_id, trigger, handler, True, clock.now_utc(), []))
+        elif request.action == "after":
+            now: MonotonicInstant = clock.now_monotonic()
+            delay: DelayTrigger = DelayTrigger(now, Duration(request.milliseconds))
+            scheduler._add(make_monotonic_job(request.job_id, request.job_id, delay, handler, True, clock.now_utc(), []), now)
+        elif request.action == "remove":
+            scheduler.remove(request.job_id)
+        elif request.action != "inspect":
+            return BackgroundReply("invalid-request")
+        if request.action == "remove":
+            return BackgroundReply("ok")
+        return inspect_job(scheduler, request.job_id)
+    except DuplicateJobError:
+        return BackgroundReply("duplicate")
+    except JobNotFoundError:
+        return BackgroundReply("not-found")
+    except (InvalidJobError, InvalidDurationError, TimeRangeError):
+        return BackgroundReply("invalid-request")
+
+async def run_worker(commands: Channel[BackgroundRequest], replies: Channel[BackgroundReply], stop_signal: Channel[int], setup: WorkerSetup) -> str:
+    clock: SystemClock = SystemClock()
+    scheduler: Scheduler = Scheduler(clock, setup.max_jobs)
+    should_stop: () -> bool = stop_ready(stop_signal)
+    terminal: str = "stopped"
+    try:
+        handler: (JobContext) -> None = setup.factory()
+        scheduler.start()
+        while scheduler.state() == STATE_RUNNING and not should_stop():
+            ready: bool = commands.wait(scheduler._next_wait_ms(Duration(1000)))
+            if should_stop():
+                break
+            if ready:
+                request: BackgroundRequest = await commands.recv()
+                if should_stop():
+                    break
+                await replies.send(apply_request(scheduler, clock, handler, request))
+            scheduler._tick_with_stop(should_stop)
+    except Exception:
+        terminal = "worker-failed"
+    if scheduler.state() == STATE_RUNNING:
+        scheduler.stop()
+    return terminal

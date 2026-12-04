@@ -13,4 +13,6 @@ The [development checklist](../todo.md#phase-7--chronos-100-stabil-sürüm) trac
 
 ## Independent future work
 
-Background execution requires its own ownership, shutdown and cancellation verification. PostgreSQL and distributed coordination require separate approval. The core scheduler remains application-driven.
+The unreleased background worker combines single-task ownership, deadline recomputation, bounded commands and cooperative stop. It supports hosted UTC one-shots and monotonic delays through an experimental API. [Background API and examples](api.md#chronosbackground--experimental-unreleased)
+
+PostgreSQL and distributed coordination require separate approval.

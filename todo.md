@@ -34,8 +34,8 @@ Bu dosya, `AGENTS.md` içindeki bağlayıcı kuralları uygulanabilir sürümler
 - [x] Dokümantasyondaki önemli yeni gerçek kaydedildi: `nox.time.boot_ms()` cihaz askıda kaldığında geçen süreyi de kapsayan monoton sayaçtır.
 - [x] Dokümantasyondaki önemli yeni gerçek kaydedildi: task cancellation kooperatiftir ve görev bir `await` noktasına ulaşmadıkça çalışmayı kesmez.
 - [x] Dokümantasyondaki önemli yeni gerçek kaydedildi: LLVM scheduler çok iş parçacıklı M:N, QBE scheduler tek iş parçacıklı ve kooperatiftir.
-- [ ] Belgelerde görülen her kritik API gerçek bir Nox POC'si ile derlenip çalıştırılacak.
-- [ ] Kaynak dizin düzeni, paket alias/import davranışı derlenen yerel paket POC'siyle kesinleştirilecek.
+- [x] Desteklenen çekirdek API’leri derlenip çalıştırılan Nox POC’leriyle doğrula. [Phase 0 çıkış kapısı](#phase-0-çıkış-kapısı)
+- [x] Kaynak dizin düzenini ve paket alias/import davranışını derlenen POC ve 1.0 Git tüketicileriyle doğrula. [Yayın doğrulaması](docs/release-1.0.0.md#verification)
 
 ## Değişmez ürün sınırları
 
@@ -476,6 +476,14 @@ Faz 5 geliştirme kapsamı tamamlandı. Sürüm etiketi ve yayın kullanıcı on
 
 ---
 
+# 1.0 sonrası — arka plan yürütücüsü
+
+- [x] Gerçek scheduler, job ve callback durumunu tek Nox görevinin içinde oluştur. Kapasitesi bir olan kanallarla tek çağıranlı add/remove/inspect, başlatma, durdurma ve task join davranışını LLVM/QBE’de doğrula. [Prototip](proofs/background_scheduler_ownership.nox)
+- [x] UTC ve monoton zaman alanlarını ayrı tutarak bekleme süresini hesapla. Daha erken kayıt ve iptal worker’ı uyandırır. Zaman aşımında worker due işi dışarıdan `tick()` çağrısı olmadan yürütür. macOS arm64 üzerinde Nox 2.2.126 ve 2.2.174 ile LLVM/QBE’de doğrulandı. [Uyanma prototipi](proofs/background_scheduler_wake.nox)
+- [x] Tek komutluk kabul sınırını, yanıt zaman aşımından sonra geç yanıtı, worker’ın sabit hata durumunu ve callback sırasında stop davranışını LLVM/QBE’de doğrula. [Yaşam döngüsü prototipi](proofs/background_scheduler_lifecycle.nox)
+- [x] Gerçek saatli worker’ı deneysel API’ye bağla ve çalışan UTC/gecikme sözleşmesini doğrulama matrisine ekle. [Örnek](examples/background.nox) · [Paket sözleşmesi](proofs/background_api_contract.nox)
+- [ ] Deneysel worker için güncel çapraz platform CI kanıtını kaydet.
+
 # Ertelenen / kapsam dışı işler
 
 Aşağıdaki maddeler açık bir ürün kararı olmadan aktif fazlara taşınmaz:
@@ -541,4 +549,4 @@ Kullanıcı onayı gereken sonraki adım:
 
 ## Sıradaki aktif iş
 
-Faz 7, `v1.0.0` kaynak sürümünün yayımlanması ve etiket üzerinden Nox kurulumunun doğrulanmasıyla tamamlandı. [Yayın notu ve doğrulama](docs/release-1.0.0.md)
+`v1.0.0` yayımlandı. Deneysel arka plan API’si, örneği ve paket sözleşmesi hazır. Sırada değişiklik setinin çapraz platform CI kanıtı var. [Arka plan API’si](docs/api.md#chronosbackground--experimental-unreleased)

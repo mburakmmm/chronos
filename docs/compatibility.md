@@ -35,7 +35,7 @@ The QBE backend is single-threaded and cooperative, while LLVM uses the document
 
 Cancellation remains cooperative: a task reaches cancellation at an await/checkpoint, but non-awaiting computation runs to completion. Chronos therefore does not claim forceful callback cancellation or enforceable in-process execution timeouts.
 
-These primitives make a future background worker feasible, but Chronos currently supports only the application-driven manual scheduler. The product has not yet verified complete worker ownership, bounded command/response handling, or background scheduler lifecycle integration.
+The unreleased experimental background worker uses the hosted profile. Its example and API contract run in the verification matrix and through the fetched-package consumer checks. The stable `v1.0.0` tag uses the application-driven scheduler. [Background API](api.md#chronosbackground--experimental-unreleased)
 
 ## Profile matrix
 

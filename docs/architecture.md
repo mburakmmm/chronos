@@ -238,7 +238,7 @@ Request-driven polling has deliberately limited semantics: it makes progress onl
 
 The Nox 2.2.126 verifier fetches Chronos as a Git dependency beside Nyx `v0.29.0` and Aether `v0.12.0`. Checkout and external consumer code share the qualified `chronos.*` imports. The optional integration job checks exact Git revisions and runs the examples independently of the core matrix.
 
-Nox 2.1.111 verifies cooperative task-local sleep, `Channel.wait(ms)`, and class-valued channel command transport on LLVM and QBE. These primitives make a future owned worker feasible, but they do not prove correct ownership of Chronos jobs, bounded command responses, deadline recomputation, or handler shutdown. Background mode remains a separate future executor/lifecycle design rather than being hidden inside the manual scheduler.
+The hosted experimental worker combines single-task ownership, clock-domain-aware wait calculation, bounded command admission and stop checks around dispatch. The stable scheduler still uses the application-driven lifecycle. [Background scheduling and proofs](concurrency.md#background-scheduling)
 
 ## ADR-010: persistence begins with a scheduler-independent data contract
 
