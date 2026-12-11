@@ -236,7 +236,7 @@ Nyx and Aether are not dependencies of Chronos core. Their optional examples con
 
 Request-driven polling has deliberately limited semantics: it makes progress only when requests arrive, and inline handlers contribute directly to request latency. Each framework worker owns independent module/application state, so registering the same schedule in multiple workers can duplicate execution. The examples therefore do not claim idle-time progress, cross-worker coordination, persistence, or exactly-once delivery.
 
-The Nox 2.2.126 verifier fetches Chronos as a Git dependency beside Nyx `v0.29.0` and Aether `v0.12.0`. Checkout and external consumer code share the qualified `chronos.*` imports. The optional integration job checks exact Git revisions and runs the examples independently of the core matrix.
+The Nox 2.9.0 verifier fetches Chronos as a Git dependency beside Nyx `v0.29.0` and Aether `v0.12.0`. Checkout and external consumer code share the qualified `chronos.*` imports. The optional integration job checks exact Git revisions and runs the examples independently of the core matrix.
 
 The hosted experimental worker combines single-task ownership, clock-domain-aware wait calculation, bounded command admission and stop checks around dispatch. The stable scheduler still uses the application-driven lifecycle. [Background scheduling and proofs](concurrency.md#background-scheduling)
 

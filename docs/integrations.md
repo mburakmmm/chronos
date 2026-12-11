@@ -8,8 +8,8 @@ Chronos exposes an application-owned manual scheduler. The framework examples at
 
 | Integration | Pinned release | Resolved commit | Nox | Evidence |
 |---|---|---|---|---|
-| Nyx | `v0.29.0` | `8acc737cadf58e5f7529e91e3838c095bce3c8ad` | `2.2.126` | LLVM/QBE code generation and execution |
-| Aether | `v0.12.0` | `eef4664b5c7a2f9ec4c3bea19004f6bbebbdc001` | `2.2.126` | LLVM/QBE code generation and execution |
+| Nyx | `v0.29.0` | `8acc737cadf58e5f7529e91e3838c095bce3c8ad` | `2.9.0` | LLVM/QBE code generation and execution |
+| Aether | `v0.12.0` | `eef4664b5c7a2f9ec4c3bea19004f6bbebbdc001` | `2.9.0` | LLVM/QBE code generation and execution |
 
 The manifests and exact locks live under `integrations/nyx/` and `integrations/aether/`. The root `nox.json` keeps an empty `requires` list, so neither framework becomes a Chronos core dependency.
 
@@ -49,7 +49,7 @@ Run:
 NOX_HOME=/tmp/chronos-integration-home python3 scripts/verify_integrations.py
 ```
 
-The first run requires network access to fetch the locked framework commits. The verifier requires Nox 2.2.126, verifies the resolved revisions and runs both examples on LLVM and QBE.
+The first run requires network access to fetch the locked framework commits. The verifier requires Nox 2.9.0, verifies the resolved revisions and runs both examples on LLVM and QBE.
 
 The verifier commits working-tree Chronos modules to a temporary Git repository. It uses `noxc fetch` to run the API contract and standalone cron and scheduler examples under both `chronos` and `schedulelib`, then builds the locked framework consumers under `chronos`. Nox 2.2.114 fixed the module identity regression. Run `python3 scripts/reproduce_package_alias.py` for the minimal fixture. [NXL-007](../NOX_LIMITATIONS.md#nxl-007--a-package-cannot-use-one-internal-import-form-in-both-its-own-project-and-a-consumer)
 
@@ -57,4 +57,4 @@ The examples are compiled and executed without starting a server or opening a so
 
 ## Optional SQLite and IANA package API
 
-With a system SQLite library and Nox 2.2.126 on the path, run `python3 scripts/verify_integrations.py --persistence-consumer`. The test creates local Git package snapshots and a fresh database for each alias and backend. It verifies UTC dispatch, an IANA fold across database reopen, ruleset migration and outcome visibility via the documented package surface. The separate hosted SQLite CI job runs this check. [Persistence semantics](persistence.md)
+With a system SQLite library and Nox 2.9.0 on the path, run `python3 scripts/verify_integrations.py --persistence-consumer`. The test creates local Git package snapshots and a fresh database for each alias and backend. It verifies UTC dispatch, an IANA fold across database reopen, ruleset migration and outcome visibility via the documented package surface. The separate hosted SQLite CI job runs this check. [Persistence semantics](persistence.md)

@@ -45,6 +45,7 @@ PROOF_EXPECTATIONS = {
     "proofs/background_api_contract.nox": "background package API ok",
     "proofs/concurrency_model.nox": "5\ntask failed\ncancelled at await\n49995000",
     "proofs/indexed_due_order.nox": "b\na\nTrue",
+    "proofs/limitations/background_language_fixes.nox": "released\nFalse True True\n7",
     "proofs/limitations/module_visibility_consumer.nox": "7\n9",
     "proofs/limitations/optional_job_fields.nox": "True True\n1000 1025",
     "proofs/limitations/default_policy_factory_consumer.nox": "default-argument",
@@ -110,8 +111,8 @@ def relative(source: Path) -> str:
 
 def main() -> int:
     version_output = run([NOXC, "version"])
-    if version_output != "noxc 2.2.126":
-        raise RuntimeError(f"Chronos CI requires Nox 2.2.126, got: {version_output}")
+    if version_output != "noxc 2.9.0":
+        raise RuntimeError(f"Chronos CI requires Nox 2.9.0, got: {version_output}")
 
     test_sources = sources("tests", "*_test.nox")
     example_sources = sources("examples", "*.nox")
@@ -128,6 +129,7 @@ def main() -> int:
         for module, probe in (
             ("handler_registry", "private_handler_import.nox"),
             ("persistent_scheduler", "private_scheduler_import.nox"),
+            ("exported_protocol_api", "private_protocol_import.nox"),
         ):
             rejected = subprocess.run(
                 [NOXC, "check", "--backend", backend, f"proofs/limitations/{probe}"],

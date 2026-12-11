@@ -16,7 +16,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 NOXC = os.environ.get("NOXC", "noxc")
-NOX_VERSION = "2.2.126"
+NOX_VERSION = "2.9.0"
 BACKENDS = ("llvm", "qbe")
 INTEGRATIONS = (
     (

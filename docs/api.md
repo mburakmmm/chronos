@@ -58,7 +58,7 @@ Supported names outside this table remain Experimental. This includes the backgr
 
 ## `chronos.background` — Experimental, unreleased
 
-`start_background(factory, max_jobs) -> BackgroundScheduler` launches one hosted Nox task. `factory` has type `() -> (JobContext) -> None`. It runs inside the worker and returns one trusted handler. The handler can route by `JobContext.job_id` and can build and retain state in the factory. `max_jobs` is 1–10,000. Job creation, callback execution and state inspection all run inside the worker. The caller must serialize calls to a session and await each control operation. Use `await spawn worker.submit(...)` and the same form for `collect`, `stop` and `join`.
+`start_background(factory, max_jobs) -> BackgroundScheduler` launches one hosted Nox task. `factory` has type `() -> (JobContext) -> None`. It runs inside the worker and returns one trusted handler. The handler can route by `JobContext.job_id` and can build and retain state in the factory. `max_jobs` is 1–10,000. Job creation, callback execution and state inspection all run inside the worker. The caller must serialize calls to a session and await each control operation. Use `await worker.submit(...)` and the same form for `collect`, `stop` and `join`.
 
 | `BackgroundRequest(action, job_id, milliseconds=0)` action | Meaning |
 |---|---|

@@ -1,0 +1,31 @@
+from chronos.proofs.limitations.exported_protocol_api import Hook
+
+type StopCheck = () -> bool
+
+class Slot:
+    def release(self) -> None:
+        print("released")
+
+    def check(self) -> bool:
+        return True
+
+def run(check: StopCheck | None) -> bool:
+    if check is None:
+        return False
+    return check()
+
+def value() -> int:
+    while True:
+        return 7
+
+def ready(hook: Hook) -> bool:
+    return hook.check()
+
+async def work(factory: () -> int) -> int:
+    return factory()
+
+slot: Slot = Slot()
+slot.release()
+print(run(None), run(slot.check), ready(slot))
+task: Task[int] = spawn work(value)
+print(await task)

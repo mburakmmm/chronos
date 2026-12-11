@@ -13,23 +13,23 @@ def build_handler() -> (JobContext) -> None:
 async def run() -> None:
     worker: BackgroundScheduler = start_background(build_handler, 8)
     timeout: Duration = Duration(3000)
-    nox.test.assert_eq_str(await spawn worker.submit(BackgroundRequest("after", "reminder", 20)), "accepted", "submit one reminder")
-    added: BackgroundReply = await spawn worker.collect(timeout)
+    nox.test.assert_eq_str(await worker.submit(BackgroundRequest("after", "reminder", 20)), "accepted", "submit one reminder")
+    added: BackgroundReply = await worker.collect(timeout)
     nox.test.assert_eq_str(added.status, "ok", "worker registered the reminder")
 
     completed: bool = False
     for _ in range(100):
-        nox.test.assert_eq_str(await spawn worker.submit(BackgroundRequest("inspect", "reminder")), "accepted", "inspect reminder")
-        state: BackgroundReply = await spawn worker.collect(timeout)
+        nox.test.assert_eq_str(await worker.submit(BackgroundRequest("inspect", "reminder")), "accepted", "inspect reminder")
+        state: BackgroundReply = await worker.collect(timeout)
         nox.test.assert_eq_str(state.status, "ok", "worker returned reminder state")
         if state.completed:
             completed = state.outcome == "succeeded"
             break
         nox.time.sleep_ms(10)
 
-    await spawn worker.stop()
+    await worker.stop()
     nox.test.assert_true(worker.wait(timeout), "worker terminates")
-    nox.test.assert_eq_str(await spawn worker.join(), "stopped", "worker was joined")
+    nox.test.assert_eq_str(await worker.join(), "stopped", "worker was joined")
     nox.test.assert_true(completed, "reminder completed without an application tick")
     print("background example ok")
 

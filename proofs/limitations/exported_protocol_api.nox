@@ -1,0 +1,9 @@
+__all__: list[str] = ["Hook"]
+
+protocol Hook:
+    def check(self) -> bool:
+        pass
+
+protocol PrivateHook:
+    def check(self) -> bool:
+        pass

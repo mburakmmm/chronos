@@ -4,6 +4,10 @@ Status: `1.0.0` and earlier releases.
 
 Chronos follows Semantic Versioning. The `v0.5.0` tag is a source release. The `0.1.0-dev` through `0.4.0-dev` boundaries below are development snapshots.
 
+## Development after 1.0
+
+Use Nox 2.9.0 to build or verify the current development branch. On Windows, use LLVM-MinGW Clang for the LLVM backend. The published Chronos 1.0.0 release was verified on Nox 2.2.126. [Compatibility matrix](compatibility.md)
+
 ## Preparing for 1.0
 
 Use the [frozen 1.0 core surface](api.md#stable-surface-for-10) for new consumers. The three common job factories accept optional policies, and the existing `_with_policies` factories remain available as Experimental compatibility entry points. Optional persistence and IANA APIs retain their Experimental status. Published 1.x versions will maintain the documented Stable contract across minor and patch releases.

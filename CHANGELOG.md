@@ -6,6 +6,8 @@ The project uses Semantic Versioning, including explicit documentation of breaki
 
 ## Unreleased
 
+- Pin Nox 2.9.0 for development and CI. Use checksum-pinned LLVM-MinGW for the Windows LLVM backend.
+- Pass the callback factory directly to the background task and use an optional stop predicate for manual scheduler ticks. Verify the repaired language behavior on LLVM and QBE.
 - Add the experimental hosted `chronos.background` worker for UTC one-shots and monotonic delays. It owns its scheduler and callback state, reserves one command slot per session and supports cooperative stop and join.
 
 ## 1.0.0 — 2026-12-02

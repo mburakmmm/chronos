@@ -17,9 +17,6 @@ SORT_TIMESTAMP_WIDTH: int = 19
 MAX_TICK_CATCH_UP_DISPATCHES: int = 1024
 MAX_TICK_CATCH_UP_EVALUATIONS: int = 10000
 
-def _no_stop_requested() -> bool:
-    return False
-
 class ScheduledEntry:
     job_id: str
     generation: int
@@ -383,12 +380,11 @@ class Scheduler:
         return wait_ms
 
     def tick(self) -> TickResult:
-
-        return self._tick_with_stop(_no_stop_requested)
+        return self._tick_with_stop()
 
     # The owning worker can observe a stop request without sharing scheduler
     # state. The predicate must be nonblocking and must not mutate the scheduler.
-    def _tick_with_stop(self, stop_requested: () -> bool) -> TickResult:
+    def _tick_with_stop(self, stop_requested: (() -> bool) | None = None) -> TickResult:
 
         self._require_not_emitting("cannot tick during event delivery")
         if self.state_value != STATE_RUNNING:
@@ -459,7 +455,7 @@ class Scheduler:
                         self._emit_job_event(EVENT_SCHEDULED, scheduled.job_id, scheduled.time_domain, True, scheduled.next_time_ms)
                     continue
 
-            if stop_requested():
+            if stop_requested is not None and stop_requested():
                 self.stop()
                 break
 
@@ -502,7 +498,7 @@ class Scheduler:
                 self.state_value = STATE_STOPPED
                 self._emit_scheduler_event(EVENT_SCHEDULER_STOPPED)
                 break
-            if stop_requested():
+            if stop_requested is not None and stop_requested():
                 self.stop()
                 break
 

@@ -1,7 +1,7 @@
 # Nox capability matrix
 
-Last updated 2026-12-02.
-Chronos Phase 7 (`1.0.0`).
+Last updated 2026-12-11.
+Chronos development after `1.0.0`.
 
 This document separates documentation findings from executable verification. A documented API is not marked fully verified until an appropriate Chronos proof of concept compiles and runs.
 
@@ -9,7 +9,7 @@ This document separates documentation findings from executable verification. A d
 
 | Item | Observed value | Status |
 |---|---|---|
-| Compiler | `noxc 2.2.126` | current verification pin; historical release evidence below |
+| Compiler | `noxc 2.9.0` | current verification pin; historical release evidence below |
 | Host | Darwin 27.2.0 arm64 | verified locally |
 | LLVM driver | `/usr/bin/clang` | present; compile/run POC verified |
 | C driver | `/usr/bin/cc` | present |
@@ -26,7 +26,7 @@ This document separates documentation findings from executable verification. A d
 | Dependency alias import | Root `cron.nox` imported as `chronos.cron` | verified |
 | Nested source namespace | `chronos/cron.nox` required `chronos.chronos.cron` | verified; rejected for Chronos layout |
 | `nox.lock` reproducible pin | Local package refs resolved to exact commits | verified in POC |
-| Fetched Chronos package | Standalone consumers use canonical and custom aliases; locked Nyx/Aether use `chronos` | verified on LLVM/QBE with Nox 2.2.126 |
+| Fetched Chronos package | Standalone consumers use canonical and custom aliases; locked Nyx/Aether use `chronos` | verified on LLVM/QBE with Nox 2.9.0 |
 
 ## Time capabilities
 
@@ -58,7 +58,7 @@ The documented suspend behavior of `Instant` differs by platform, while `boot_ms
 | Command wake and timeout | [Worker wake proof](../proofs/background_scheduler_wake.nox) recalculates after add/remove and ticks after the real wait expires. A separate probe verifies `Channel.wait(0)` readiness | Wake proof verified locally with 2.2.126 and 2.2.174; zero-timeout probe verified with 2.2.126, both on macOS arm64 and LLVM/QBE |
 | Shutdown while a synchronous handler is active | [Worker lifecycle proof](../proofs/background_scheduler_lifecycle.nox) uses separate stop and command channels, `Task.wait(ms)` for a bounded observation, and an atomic flag in the fixture to confirm callback entry | Verified locally on macOS arm64, LLVM/QBE, with Nox 2.2.126 and 2.2.174 |
 | LLVM scheduler | Multi-core M:N work-stealing | two-worker sleep probe allowed fast task to progress |
-| QBE scheduler | Single-threaded cooperative | task-local sleep and channel wake both allowed the peer task to progress on 2.1.98 |
+| QBE scheduler | M:N work-stealing in hosted Nox since 2.1.111 | task-local sleep and channel wake allow peer tasks to progress |
 | Class-valued channel messages | `Channel[BackgroundCommand]` command transport | verified on LLVM/QBE with Nox 2.1.98 |
 | Direct class spawn arguments | Historical 2.1.0 QBE proof rejected the form | not used by Chronos; current command POC uses channels |
 | Execution interruption | Pure computation is not stopped by cooperative task cancellation | verified limitation; no timeout claim |
@@ -76,7 +76,7 @@ The documented suspend behavior of `Instant` differs by platform, while `boot_ms
 | Generic inference | Generic identity function inferred from argument | verified on LLVM/QBE |
 | Explicit generic call syntax | `identity[str](...)` | rejected by installed 2.1.0 despite current documentation; avoid until resolved |
 | Deferred handler mutations | Context collected add/remove requests | verified as language/design POC |
-| Module visibility | Opt-in `__all__` enforces a module export list | private import rejection verified for `handler_registry` and `persistent_scheduler` on LLVM/QBE with Nox 2.2.126 |
+| Module visibility | Opt-in `__all__` enforces a module export list | private import rejection verified for `handler_registry` and `persistent_scheduler` on LLVM/QBE with Nox 2.9.0 |
 
 ## Test and filesystem capabilities
 
@@ -180,7 +180,7 @@ This POC verifies wait/wake and command transport primitives only. Chronos backg
 
 ## Minimum Nox version
 
-The current development and CI baseline is Nox 2.2.126. Historical implementation evidence began on 2.1.0. See the [limitations audit](../NOX_LIMITATIONS.md) for version-specific results and the [compatibility matrix](compatibility.md) for current coverage.
+The current development and CI baseline is Nox 2.9.0. Historical implementation evidence began on 2.1.0. See the [limitations audit](../NOX_LIMITATIONS.md) for version-specific results and the [compatibility matrix](compatibility.md) for current coverage.
 
 ## Phase 1 implementation evidence
 

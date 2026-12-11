@@ -34,14 +34,6 @@ class BackgroundReply:
         self.outcome = outcome
         self.error_category = error_category
 
-class WorkerSetup:
-    factory: () -> (JobContext) -> None
-    max_jobs: int
-
-    def __init__(self, factory: () -> (JobContext) -> None, max_jobs: int) -> None:
-        self.factory = factory
-        self.max_jobs = max_jobs
-
 class BackgroundScheduler:
     _commands: Channel[BackgroundRequest]
     _replies: Channel[BackgroundReply]
@@ -115,7 +107,7 @@ def start_background(factory: () -> (JobContext) -> None, max_jobs: int) -> Back
     commands: Channel[BackgroundRequest] = Channel[BackgroundRequest](2)
     replies: Channel[BackgroundReply] = Channel[BackgroundReply](1)
     stop_signal: Channel[int] = Channel[int](1)
-    worker: Task[str] = spawn run_worker(commands, replies, stop_signal, WorkerSetup(factory, max_jobs))
+    worker: Task[str] = spawn run_worker(commands, replies, stop_signal, factory, max_jobs)
     return BackgroundScheduler(commands, replies, stop_signal, worker)
 
 def stop_ready(stop_signal: Channel[int]) -> () -> bool:
@@ -161,13 +153,13 @@ def apply_request(scheduler: Scheduler, clock: SystemClock, handler: (JobContext
     except (InvalidJobError, InvalidDurationError, TimeRangeError):
         return BackgroundReply("invalid-request")
 
-async def run_worker(commands: Channel[BackgroundRequest], replies: Channel[BackgroundReply], stop_signal: Channel[int], setup: WorkerSetup) -> str:
+async def run_worker(commands: Channel[BackgroundRequest], replies: Channel[BackgroundReply], stop_signal: Channel[int], factory: () -> (JobContext) -> None, max_jobs: int) -> str:
     clock: SystemClock = SystemClock()
-    scheduler: Scheduler = Scheduler(clock, setup.max_jobs)
+    scheduler: Scheduler = Scheduler(clock, max_jobs)
     should_stop: () -> bool = stop_ready(stop_signal)
     terminal: str = "stopped"
     try:
-        handler: (JobContext) -> None = setup.factory()
+        handler: (JobContext) -> None = factory()
         scheduler.start()
         while scheduler.state() == STATE_RUNNING and not should_stop():
             ready: bool = commands.wait(scheduler._next_wait_ms(Duration(1000)))

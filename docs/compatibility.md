@@ -1,15 +1,15 @@
 # Compatibility
 
-Status: Chronos `1.0.0` verification baseline.
+Status: development verification baseline. Published Chronos 1.0.0 evidence is recorded separately below.
 
-Last verified locally: 2026-12-02
+Last verified locally: 2026-12-11
 
 ## Verified development target
 
 | Component | Verified value | Evidence status |
 |---|---|---|
-| Nox compiler | `noxc 2.2.126` | verified locally and pinned in cross-platform CI |
-| Host | macOS 27.2 (`Darwin 27.2.0`) arm64 | verified locally |
+| Nox compiler | `noxc 2.9.0` | verified locally and pinned in cross-platform CI |
+| Host | macOS 27.2.1 (`Darwin 27.2.0`) arm64 | verified locally |
 | LLVM backend | Apple clang 21.0.0, arm64 target | full test/example matrix passed |
 | QBE backend | Nox-installed QBE toolchain | full test/example matrix passed |
 | Default profile | hosted | core, scheduler, examples, and `SystemClock` verified |
@@ -23,7 +23,7 @@ The `v1.0.0` release commit `2e90c87` passed all six CI jobs on Nox 2.2.126, inc
 |---|---:|---:|
 | Deterministic test programs | 21 passed | 21 passed |
 | Public API contract | passed | passed |
-| Executable examples | 17 passed | 17 passed |
+| Executable examples | 18 passed | 18 passed |
 | Shutdown regression | passed | passed |
 | Task-local sleep probe | `fast sleeper` | `fast sleeper` |
 | Class-valued command channel and bounded worker stop | output `7` | output `7` |
@@ -31,7 +31,7 @@ The `v1.0.0` release commit `2e90c87` passed all six CI jobs on Nox 2.2.126, inc
 | Cross-module Internal-name import proof | output `7`, `9` | output `7`, `9` |
 | Clock-independent freestanding modules | 22 checked | 22 checked |
 
-The QBE backend is single-threaded and cooperative, while LLVM uses the documented multi-core scheduler. The task-local sleep and bounded `Channel.wait(ms)` probes exercise cooperative suspension on both backends.
+Nox 2.9.0 uses the M:N task scheduler with LLVM and QBE on the hosted profile. See the [Nox backend documentation](https://github.com/mburakmmm/nox-lang/blob/v2.9.0/docs/tools/backends.md). The task-local sleep and bounded `Channel.wait(ms)` probes exercise cooperative suspension on both backends.
 
 Cancellation remains cooperative: a task reaches cancellation at an await/checkpoint, but non-awaiting computation runs to completion. Chronos therefore does not claim forceful callback cancellation or enforceable in-process execution timeouts.
 
@@ -72,8 +72,8 @@ Framework packages run in an isolated job with the same Nox pin as core.
 
 | Integration | Framework pin | Compiler | Local macOS arm64 | CI Linux x64 |
 |---|---|---|---|---|
-| Nyx request polling | `v0.29.0` / `8acc737cadf58e5f7529e91e3838c095bce3c8ad` | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
-| Aether request polling | `v0.12.0` / `eef4664b5c7a2f9ec4c3bea19004f6bbebbdc001` | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
+| Nyx request polling | `v0.29.0` / `8acc737cadf58e5f7529e91e3838c095bce3c8ad` | Nox 2.9.0 | LLVM/QBE passed | isolated CI job configured |
+| Aether request polling | `v0.12.0` / `eef4664b5c7a2f9ec4c3bea19004f6bbebbdc001` | Nox 2.9.0 | LLVM/QBE passed | isolated CI job configured |
 
 The job fetches and locks Chronos alongside the framework packages. Standalone cron and scheduler consumers exercise both `chronos` and the custom alias `schedulelib`. See [integration verification](integrations.md).
 
@@ -83,14 +83,14 @@ The data-only `store.nox` module is part of the pure cross-platform matrix and d
 
 | Verification | Compiler | macOS arm64 | CI Linux x64 |
 |---|---|---|---|
-| File reopen, explicit commit/rollback, constraint recovery, prepared values | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
-| `SQLiteJobStore` schema/create/load/update/delete/corruption/version integration | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
-| Single-owner UTC one-shot process termination and reopen | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
-| Single-owner UTC cron cursor process termination and reopen | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
-| Persistent scheduler lifecycle, bounded outcomes and SQLite reopen | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
-| SQLite v1-to-v2 outcome migration, rollback and retention | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
-| Pinned zoned cron, process restart across a fold, and explicit coverage extension | Nox 2.2.126 | LLVM/QBE passed | isolated CI job configured |
-| Fetched SQLite and IANA package contract | Nox 2.2.126 | canonical and custom aliases passed on LLVM/QBE | isolated CI job configured |
+| File reopen, explicit commit/rollback, constraint recovery, prepared values | Nox 2.9.0 | LLVM/QBE passed | isolated CI job configured |
+| `SQLiteJobStore` schema/create/load/update/delete/corruption/version integration | Nox 2.9.0 | LLVM/QBE passed | isolated CI job configured |
+| Single-owner UTC one-shot process termination and reopen | Nox 2.9.0 | LLVM/QBE passed | isolated CI job configured |
+| Single-owner UTC cron cursor process termination and reopen | Nox 2.9.0 | LLVM/QBE passed | isolated CI job configured |
+| Persistent scheduler lifecycle, bounded outcomes and SQLite reopen | Nox 2.9.0 | LLVM/QBE passed | isolated CI job configured |
+| SQLite v1-to-v2 outcome migration, rollback and retention | Nox 2.9.0 | LLVM/QBE passed | isolated CI job configured |
+| Pinned zoned cron, process restart across a fold, and explicit coverage extension | Nox 2.9.0 | LLVM/QBE passed | isolated CI job configured |
+| Fetched SQLite and IANA package contract | Nox 2.9.0 | canonical and custom aliases passed on LLVM/QBE | isolated CI job configured |
 
 SQLite runtime evidence covers macOS arm64 and the isolated Linux x64 CI job. The suite covers rollback and retry of the v1-to-v2 migration. Power-loss recovery, concurrent schedulers and SQLite support on other targets require separate verification.
 
@@ -105,7 +105,7 @@ SQLite runtime evidence covers macOS arm64 and the isolated Linux x64 CI job. Th
 | Other architectures | unverified; no support claim yet |
 | Freestanding targets | pure/manual modules type-check; no hosted clock or runtime execution claim |
 
-The CI workflow uses checksum-pinned Nox release archives on `ubuntu-24.04`, `ubuntu-24.04-arm`, `macos-15`, and `windows-latest`. Other architecture rows may move to verified only after real CI or recorded execution on those platforms. Documentation must not infer portability beyond the tested runner matrix.
+The platform rows record the published 2.2.126 CI evidence. The development workflow uses checksum-pinned Nox 2.9.0 archives on the same four runners. The Windows job uses a pinned LLVM-MinGW Clang, matching the Nox 2.9.0 native toolchain. [Nox 2.9.0 release](https://github.com/mburakmmm/nox-lang/releases/tag/v2.9.0)
 
 ## Reproduction commands
 

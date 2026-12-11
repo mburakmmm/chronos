@@ -188,8 +188,8 @@ def verify_secret_reference(backend: str) -> None:
 
 def main() -> int:
     version = run([NOXC, "version"])
-    if version != "noxc 2.2.126":
-        raise RuntimeError(f"persistence proof requires Nox 2.2.126, got: {version}")
+    if version != "noxc 2.9.0":
+        raise RuntimeError(f"persistence proof requires Nox 2.9.0, got: {version}")
     for source, expected in CASES:
         for backend in ("llvm", "qbe"):
             with tempfile.TemporaryDirectory(prefix="chronos-sqlite-") as directory:

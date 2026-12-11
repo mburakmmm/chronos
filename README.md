@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mburakmmm/chronos/actions/workflows/ci.yml"><img src="https://github.com/mburakmmm/chronos/actions/workflows/ci.yml/badge.svg" alt="Cross-platform CI"></a>
-  <a href="https://github.com/mburakmmm/nox-lang/releases/tag/v2.2.126"><img src="https://img.shields.io/badge/Nox-2.2.126-0e7490" alt="Nox 2.2.126"></a>
+  <a href="https://github.com/mburakmmm/nox-lang/releases/tag/v2.9.0"><img src="https://img.shields.io/badge/Nox_dev-2.9.0-0e7490" alt="Development toolchain Nox 2.9.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-f59e0b" alt="MIT License"></a>
   <a href="https://github.com/mburakmmm/chronos/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Chronos-1.0.0-64748b" alt="Chronos 1.0.0"></a>
 </p>
@@ -135,7 +135,7 @@ An active handler is allowed to return. Shutdown prevents later due, catch-up, r
 
 ## Verification
 
-Every push and pull request runs the same release-quality matrix on GitHub-hosted runners:
+Pushes to `main`, pull requests, and manual runs use the following GitHub-hosted matrix.
 
 | Runner | Architecture | Backends |
 |---|---|---|
@@ -144,7 +144,7 @@ Every push and pull request runs the same release-quality matrix on GitHub-hoste
 | macOS | arm64 | LLVM and QBE |
 | Windows | x64 | LLVM and QBE |
 
-The matrix runs 21 deterministic tests, 17 core examples, 16 runtime/capability proofs, 22 freestanding module checks and three benchmark source type-checks with checksum-pinned Nox 2.2.126 archives. See [compatibility](docs/compatibility.md) for evidence and [capabilities](docs/capabilities.md) for the Nox API proofs.
+The development matrix runs 21 deterministic tests, 18 core examples, 21 runtime and capability proofs, 22 freestanding module checks and three benchmark source type-checks with checksum-pinned Nox 2.9.0 archives. See [compatibility](docs/compatibility.md) for evidence and [capabilities](docs/capabilities.md) for the Nox API proofs.
 
 A separate Linux x64 CI job verifies Chronos as a Git dependency and runs the optional Nyx `v0.29.0` and Aether `v0.12.0` integrations on LLVM and QBE. See [framework integrations](docs/integrations.md).
 

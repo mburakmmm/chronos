@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NOX_VERSION: 2.2.126
+  NOX_VERSION: 2.9.0
   NOX_POOL_WORKERS: 2
 
 jobs:
@@ -29,19 +29,19 @@ jobs:
           - name: Linux x64
             runner: ubuntu-24.04
             platform: linux-x64
-            sha256: 5d30c3a1616d135e863caef1539f94288eea260e66846424cf98d5724faea3ec
+            sha256: 99c32fac9f885eb0fd067b384b108b73fb935c8d9a018d5e1191d5050bee693b
           - name: Linux arm64
             runner: ubuntu-24.04-arm
             platform: linux-arm64
-            sha256: 734a47a207ca0b6699698b0edd63b4585b7180e18a94ae303dd2d263352073ae
+            sha256: a1c3f7c78d2cc388ea088dd1a3feca5373353261d77f29fbca08209ef908a135
           - name: macOS arm64
             runner: macos-15
             platform: macos-arm64
-            sha256: 572dc367f2a21cbbd22ffc27ef23622e8cc0631ea7986f6db1a8b402cb78c846
+            sha256: 085091f4d981417bad89130e69a03d29809d2e06f4057ca46e277094fd4f61ad
           - name: Windows x64
             runner: windows-latest
             platform: windows-x64
-            sha256: 3f13fc2145dce3149a656011cad32226c36a6a9f55445637e834f47a2aa7c7b6
+            sha256: 0600b29fe7444d5c4eec47694bddbdc21c4d66171ddc0b4313cdc070d61b9f7e
 
     steps:
       - name: Check out repository
@@ -56,16 +56,20 @@ jobs:
           platform: ${{ matrix.platform }}
           sha256: ${{ matrix.sha256 }}
 
-      - name: Install Zig for the Windows LLVM backend
+      - name: Install LLVM-MinGW for the Windows LLVM backend
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $zigVersion = "0.16.0"
-          $archive = Join-Path $env:RUNNER_TEMP "zig.zip"
-          Invoke-WebRequest -Uri "https://ziglang.org/download/$zigVersion/zig-x86_64-windows-$zigVersion.zip" -OutFile $archive
+          $version = "20261202"
+          $directory = "llvm-mingw-$version-ucrt-x86_64"
+          $archive = Join-Path $env:RUNNER_TEMP "$directory.zip"
+          Invoke-WebRequest -Uri "https://github.com/mstorsjo/llvm-mingw/releases/download/$version/$directory.zip" -OutFile $archive
+          $expected = "89853ceeae5863c9e69b13576d0da910b586aff5b250a3a4c2951cd71b497158"
+          $actual = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "LLVM-MinGW archive checksum mismatch: expected $expected, got $actual" }
           Expand-Archive -Path $archive -DestinationPath $env:RUNNER_TEMP -Force
-          (Join-Path $env:RUNNER_TEMP "zig-x86_64-windows-$zigVersion") | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          (Join-Path $env:RUNNER_TEMP "$directory/bin") | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -91,12 +95,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Nox 2.2.126
+      - name: Install Nox
         uses: ./.github/actions/setup-nox
         with:
           version: ${{ env.NOX_VERSION }}
           platform: linux-x64
-          sha256: 5d30c3a1616d135e863caef1539f94288eea260e66846424cf98d5724faea3ec
+          sha256: 99c32fac9f885eb0fd067b384b108b73fb935c8d9a018d5e1191d5050bee693b
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -119,12 +123,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Nox 2.2.126
+      - name: Install Nox
         uses: ./.github/actions/setup-nox
         with:
           version: ${{ env.NOX_VERSION }}
           platform: linux-x64
-          sha256: 5d30c3a1616d135e863caef1539f94288eea260e66846424cf98d5724faea3ec
+          sha256: 99c32fac9f885eb0fd067b384b108b73fb935c8d9a018d5e1191d5050bee693b
 
       - name: Set up Python
         uses: actions/setup-python@v7

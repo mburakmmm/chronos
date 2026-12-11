@@ -1,6 +1,6 @@
 # Concurrency and execution model
 
-Status: application-driven execution contract for Chronos 1.0. Current verification uses Nox 2.2.126.
+Status: application-driven execution contract for Chronos 1.0. Current verification uses Nox 2.9.0.
 
 ## Portable baseline
 
@@ -28,7 +28,7 @@ Cancellation is therefore not an execution timeout. Chronos will not advertise c
 
 ## Current backend findings
 
-The LLVM backend uses a multi-core M:N scheduler. QBE remains single-threaded and cooperative.
+LLVM and QBE use the M:N task scheduler on the hosted profile. Nox 2.9.0 exposes application-level pool sizing. Chronos takes its pool from the host application. [Nox backend documentation](https://github.com/mburakmmm/nox-lang/blob/v2.9.0/docs/tools/backends.md)
 
 Nox 2.1.111 documents and implements `nox.time.sleep_ms()` inside an async task as suspension of only the calling fiber on both backends. The latest two-task probe printed `fast sleeper` on LLVM and QBE. Calling `sleep_ms()` outside an async task still blocks the calling thread.
 
@@ -54,7 +54,7 @@ Manual mode owns no background task and therefore exposes no artificial shutdown
 
 Repeated stop requests are idempotent. A stopped scheduler rejects `start()` and `tick()` and cannot restart. Pending in-memory schedule metadata may remain inspectable, but it has no execution path after terminal shutdown.
 
-This is cooperative drain-current shutdown, not forceful callback cancellation. Nox task cancellation cannot interrupt non-awaiting work, and Chronos offers no immediate-stop or execution-timeout guarantee for inline handlers. The capability boundary is tracked as NXL-006.
+This is cooperative drain-current shutdown, not forceful callback cancellation. Nox task cancellation cannot interrupt non-awaiting work, and Chronos offers no immediate-stop or execution-timeout guarantee for inline handlers. The capability boundary is tracked as NXL-006. The cooperative `nox.tasks.with_timeout` helper added in 2.8.2 does not interrupt CPU work without an await or checkpoint. [Nox task documentation](https://github.com/mburakmmm/nox-lang/blob/v2.9.0/docs/stdlib/tasks.md)
 
 ## Reentrancy
 
