@@ -17,6 +17,8 @@ Last verified locally: 2026-12-11
 
 The `v1.0.0` release commit `2e90c87` passed all six CI jobs on Nox 2.2.126, including the fetched SQLite/IANA contract. The Phase 5 source release used Nox 2.1.111. [1.0.0 release CI](https://github.com/mburakmmm/chronos/actions/runs/46946050875) · [Phase 5 CI](https://github.com/mburakmmm/chronos/actions/runs/45267286106)
 
+Development commit `674f262` passed all six CI jobs with Nox 2.9.0. The core matrix ran 21 tests, 18 examples and 21 runtime proofs, checked 22 freestanding modules and type-checked three benchmarks on LLVM and QBE. The macOS arm64 local run matched those results. [Nox 2.9.0 integration CI](https://github.com/mburakmmm/chronos/actions/runs/48777359280)
+
 ## Backend matrix
 
 | Verification | LLVM | QBE |
@@ -98,14 +100,14 @@ SQLite runtime evidence covers macOS arm64 and the isolated Linux x64 CI job. Th
 
 | Platform | Status |
 |---|---|
-| Linux x64 | supported in the Nox 2.2.126 core CI matrix |
-| Linux arm64 | supported in the Nox 2.2.126 core CI matrix |
-| macOS arm64 | locally verified and supported in the Nox 2.2.126 core CI matrix |
-| Windows x64 | supported in the Nox 2.2.126 core CI matrix |
+| Linux x64 | LLVM/QBE passed in Nox 2.9.0 CI |
+| Linux arm64 | LLVM/QBE passed in Nox 2.9.0 CI |
+| macOS arm64 | LLVM/QBE passed locally and in Nox 2.9.0 CI |
+| Windows x64 | LLVM/QBE passed in Nox 2.9.0 CI |
 | Other architectures | unverified; no support claim yet |
 | Freestanding targets | pure/manual modules type-check; no hosted clock or runtime execution claim |
 
-The platform rows record the published 2.2.126 CI evidence. The development workflow uses checksum-pinned Nox 2.9.0 archives on the same four runners. The Windows job uses a pinned LLVM-MinGW Clang, matching the Nox 2.9.0 native toolchain. [Nox 2.9.0 release](https://github.com/mburakmmm/nox-lang/releases/tag/v2.9.0)
+The development workflow uses checksum-pinned Nox 2.9.0 archives. The Windows job uses a pinned LLVM-MinGW Clang, matching the Nox 2.9.0 native toolchain. [Nox 2.9.0 release](https://github.com/mburakmmm/nox-lang/releases/tag/v2.9.0)
 
 ## Reproduction commands
 

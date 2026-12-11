@@ -553,9 +553,14 @@ Kullanıcı onayı gereken sonraki adım:
 - [x] NXL-011–015 örneklerini LLVM/QBE ile çalıştır. Dışa aktarılan protokolü kullan ve listelenmeyen protokolün reddini doğrula. Kanıtları CI matrisine ekle.
 - [x] Arka plan worker’ında doğrudan callback fabrikasını, manuel scheduler’da isteğe bağlı stop koşulunu ve örnekte doğrudan `await` sözdizimini kullan.
 - [x] Dört resmi Nox arşivini SHA-256 ile sabitle. Windows’ta LLVM-MinGW kullan.
-- [ ] Tam çekirdek ve SQLite matrisini, iki Git tüketici alias’ını ve kilitli Nyx/Aether örneklerini Nox 2.9.0 ile doğrula.
-- [ ] GitHub Actions üzerinde dört çekirdek platformu ve iki ayrı entegrasyon işini doğrula.
+- [x] macOS arm64’te 21 test, 18 örnek, 21 çalışma zamanı kanıtı, 22 freestanding modül ve üç benchmark kaynak kontrolünü LLVM/QBE ile tamamla.
+- [x] SQLite yeniden başlatma senaryolarını, iki Git tüketici alias’ını ve kilitli Nyx/Aether örneklerini Nox 2.9.0 ile LLVM/QBE üzerinde doğrula.
+- [x] `674f262` commit’inde Linux x64/arm64, macOS arm64, Windows x64 ve iki ayrı entegrasyon işi Nox 2.9.0 ile geçti. [CI koşusu](https://github.com/mburakmmm/chronos/actions/runs/48777359280)
 
 ## Sıradaki aktif iş
 
-Nox 2.9.0 geçişinin doğrulama kapısını tamamla. Ardından deneysel arka plan API’sine düzenli işler eklemek için fixed-rate, fixed-delay ve UTC cron komut sözleşmelerini mevcut tek sahipli worker üzerinde doğrula. [Arka plan API’si](docs/api.md#chronosbackground--experimental-unreleased)
+Deneysel arka plan worker’ında yinelenen işleri mevcut tek sahipli yürütme modeliyle doğrula. [Arka plan API’si](docs/api.md#chronosbackground--experimental-unreleased)
+
+- [ ] Örnek bir fixed-rate işi monoton saate bağla. Callback süresinin planlanan zamanı kaydırmadığını ve gecikmiş çalıştırmaların sınırlı kaldığını doğrula.
+- [ ] Fixed-delay için ikinci çalışmanın ilk callback’in tamamlanma saatinden hesaplandığını doğrula.
+- [ ] UTC cron için yeniden hesaplanan son teslim zamanını, saat sıçramalarını ve iptalden sonra yeni callback başlamadığını LLVM/QBE ile doğrula.

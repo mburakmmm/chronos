@@ -57,11 +57,14 @@ The documented suspend behavior of `Instant` differs by platform, while `boot_ms
 | `spawn` with command and reply channels | [Scheduler ownership proof](../proofs/background_scheduler_ownership.nox) creates the scheduler, clock and callbacks in the task and joins after stop acknowledgement | Verified locally on macOS arm64, LLVM/QBE, with Nox 2.2.126 and 2.2.174 |
 | Command wake and timeout | [Worker wake proof](../proofs/background_scheduler_wake.nox) recalculates after add/remove and ticks after the real wait expires. A separate probe verifies `Channel.wait(0)` readiness | Wake proof verified locally with 2.2.126 and 2.2.174; zero-timeout probe verified with 2.2.126, both on macOS arm64 and LLVM/QBE |
 | Shutdown while a synchronous handler is active | [Worker lifecycle proof](../proofs/background_scheduler_lifecycle.nox) uses separate stop and command channels, `Task.wait(ms)` for a bounded observation, and an atomic flag in the fixture to confirm callback entry | Verified locally on macOS arm64, LLVM/QBE, with Nox 2.2.126 and 2.2.174 |
+| Background package contract with one task-pool worker | Factory captures, command admission, late reply, callback outcome and join | `NOX_POOL_WORKERS=1` passes on Nox 2.9.0 with LLVM/QBE on macOS arm64. |
 | LLVM scheduler | Multi-core M:N work-stealing | two-worker sleep probe allowed fast task to progress |
 | QBE scheduler | M:N work-stealing in hosted Nox since 2.1.111 | task-local sleep and channel wake allow peer tasks to progress |
 | Class-valued channel messages | `Channel[BackgroundCommand]` command transport | verified on LLVM/QBE with Nox 2.1.98 |
 | Direct class spawn arguments | Historical 2.1.0 QBE proof rejected the form | not used by Chronos; current command POC uses channels |
 | Execution interruption | Pure computation is not stopped by cooperative task cancellation | verified limitation; no timeout claim |
+| `nox.tasks.with_timeout` | Applies a wait budget and requests cooperative cancellation on expiry | Nox 2.9.0 returned a completed result and raised `TaskTimeoutError` for a task awaiting an empty channel. Awaiting the pending task then raised `CancelledError` on LLVM/QBE. |
+| `nox.tasks.set_pool_workers` and `nox.atomic.Event` | Application-controlled pool capacity and process-local signal with a generation counter | Nox 2.9.0 reported two configured workers on LLVM/QBE. A spawned task pulsed and set an event through its handle, and the caller observed the generation and flag, waited for the task and freed the event. |
 
 ## Language model capabilities
 
@@ -77,6 +80,7 @@ The documented suspend behavior of `Instant` differs by platform, while `boot_ms
 | Explicit generic call syntax | `identity[str](...)` | rejected by installed 2.1.0 despite current documentation; avoid until resolved |
 | Deferred handler mutations | Context collected add/remove requests | verified as language/design POC |
 | Module visibility | Opt-in `__all__` enforces a module export list | private import rejection verified for `handler_registry` and `persistent_scheduler` on LLVM/QBE with Nox 2.9.0 |
+| Background worker language support | Direct callable spawn arguments, optional callable narrowing, protocol exports, runtime-name methods and returning literal loops | [Combined proof](../proofs/limitations/background_language_fixes.nox) and [private protocol rejection](../proofs/limitations/private_protocol_import.nox) on Nox 2.9.0, LLVM/QBE |
 
 ## Test and filesystem capabilities
 

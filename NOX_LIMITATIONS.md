@@ -37,7 +37,7 @@ The installed compiler reported `2.9.0`, commit `cb2ce843d2161ad12b8f2fc0193de20
 | Nox versions | Changes reviewed and effect on Chronos |
 |---|---|
 | 2.2.127–2.2.225 | The checker, code generator and driver moved to Nox. From 2.2.216 the published compiler uses the Nox implementation. From 2.2.212 native LLVM requires Clang instead of falling back to `zig cc`. Chronos exercises the resulting compiler on both backends. |
-| 2.3–2.7 | Nox removed the Zig compiler fallback and moved its native compiler build to `build.nox`. Nox 2.5.0 fixed binding strings with embedded NUL in SQLite. Chronos's existing NUL round trip verifies the combined bind/read path. The Chronos stored-data format still rejects embedded NUL. |
+| 2.3–2.7 | Nox removed the Zig compiler fallback, added module re-exports and moved its native compiler build to `build.nox`. Nox 2.5.0 fixed binding strings with embedded NUL in SQLite. The retained read proof and the separate prepared-bind check both passed. Chronos's stored-data format still rejects embedded NUL. |
 | 2.8.0 | CLI diagnostics, `version --json` and publish dry-run metadata. The JSON version output identifies the compiler build used here. |
 | 2.8.1 | Fixes NXL-011–015, canonicalizes mixed local and qualified imports, and adds direct `await async_call(...)`. Chronos uses optional callable narrowing in the scheduler, passes the factory directly into the spawned worker and uses direct await in its background example. Git consumer proofs retain both aliases. |
 | 2.8.2–2.8.5 | Adds cooperative `nox.tasks.with_timeout`, local path dependencies and toolchain fixes for Linux x64 QBE and Windows release builds. Chronos retains the Git lock/alias contract and its bounded observation API. |
@@ -104,7 +104,7 @@ The upstream [Nox 2.2.70 source and changelog](https://github.com/mburakmmm/nox-
 
 ## NXL-001 — production-shaped optional primitive fields reach unsupported codegen
 
-Status: the representative proof and production optional completion timestamp pass on Nox 2.2.126 LLVM/QBE. The original failure lacked a reliable reproducer.
+Status: the representative proof and production optional completion timestamp pass on Nox 2.2.126 and 2.9.0 on LLVM/QBE. The original failure lacked a reliable reproducer.
 
 Observed: 2026-11-10
 
@@ -150,7 +150,7 @@ Resolution evidence (2026-11-13): the retained reproducer printed `7` on both LL
 
 ## NXL-003 — local names matching imported module aliases resolve as modules
 
-Status: original and qualified-import regression proofs pass on 2.2.70 and 2.2.107 LLVM/QBE.
+Status: original and qualified-import regression proofs pass on 2.2.70, 2.2.107 and 2.9.0 on LLVM/QBE.
 
 Observed: 2026-11-10
 
@@ -234,13 +234,15 @@ Nox 2.1.111 audit: still open with the same cross-module `TypeMismatch`.
 
 ## NXL-006 — task cancellation cannot interrupt non-awaiting callback work
 
-Status: documented cooperative capability on 2.2.107. No hard cancellation contract.
+Status: documented cooperative capability reverified on 2.9.0 on LLVM/QBE.
 
 Observed: 2026-11-09; reverified 2026-11-13 with Nox 2.1.111
 
 Affected stage: hosted task runtime and shutdown/timeout design
 
 `Task.cancel()` is cooperative. On 2.2.107 the awaiting worker in `proofs/concurrency_model.nox` raises `CancelledError`, while the pure loop still returns `49995000` on both backends. The separate `proofs/limitations/cooperative_checkpoint.nox` proof prints `cancelled at checkpoint` on both. The checkpoint API was introduced in 2.1.19. Nox 2.2.63 added wake-up for suspended receive and task-await paths. See [the 2.2.107 cancellation contract](https://github.com/mburakmmm/nox-lang/blob/v2.2.107/docs/language/concurrency.md#cancellation).
+
+Nox 2.9.0 reproduces both outputs. A separate check passes an unfinished task blocked on an empty channel to `nox.tasks.with_timeout(task, 0)`. The call raises `TaskTimeoutError` and awaiting the original task raises `CancelledError` on both backends. The helper requests cooperative cancellation. [Nox task documentation](https://github.com/mburakmmm/nox-lang/blob/v2.9.0/docs/stdlib/tasks.md)
 
 Chronos impact: an inline trusted handler cannot be interrupted safely. Chronos therefore offers no immediate callback cancellation or execution-timeout guarantee. `stop()` lets the active inline callback finish and prevents every later callback from starting.
 
@@ -317,9 +319,11 @@ Fix/capability verification:
 
 ## NXL-009 — SQLite text reads truncate at embedded NUL
 
-Status: fixed upstream in 2.2.63 and verified on 2.2.70 and 2.2.107 LLVM/QBE.
+Status: fixed upstream in 2.2.63 and reverified on 2.9.0 on LLVM/QBE.
 
 The retained `proofs/persistence/sqlite_transaction_probe.nox` queries `CAST(X'610062' AS TEXT)` and the length of the same three-byte blob. Before the fix, the runtime shim copied only the NUL-terminated span, so `Row.get_str(0)` returned `a`. The updated proof prints `3 0 3` for the Nox byte length, byte at index 1 and SQLite blob length.
+
+To exercise the 2.5.0 binding fix, read that same string into Nox, bind it using `Statement.bind_str` in a prepared `INSERT`, then select the stored text and its `hex()` representation. Nox 2.9.0 prints `3 0 610062` on both backends, confirming that the value survives both binding and reading.
 
 Chronos rejects NUL on writes and checks text type, byte length and embedded NUL in the SQLite projection before transferring rows to Nox. The workaround adds SQL checks for each text field.
 
